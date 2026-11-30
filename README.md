@@ -20,7 +20,7 @@ after the broker's commission.
   the percentage of that week's profit, and you can change it. After a losing week none is suggested. Or choose **Closing balance** and type the balance after the commission was taken: Daybook works out the commission from the drop since Friday and shows what percentage of the week it was.
 - **Real profit:** totals are after commission, with a line showing the commission and the trades-only figure.
 - **Analytics:** net profit, best / worst / average day, streak, daily profit and loss bars and a running total.
-- **Your data:** Settings has the commission percentage and a CSV download of everything you've entered.
+- **Your data:** Settings has the commission percentage and a CSV download of everything you've entered (including the closing balance for days entered that way).
 - Money is shown in pounds (£).
 
 ## Run it on your computer

@@ -2,6 +2,19 @@
 
 Newest entry first.
 
+## 2026-11-30 — Closing balance in the CSV download
+**Done**
+- The CSV download now has a fifth column, `closing_balance`, filled in for trading days entered as a
+  closing balance and blank for everything else (other days, commissions, capital rows). The first four
+  columns are unchanged, so an older spreadsheet that reads them still works.
+- `buildCsv` takes the balances as an optional last argument; the Settings download button passes them in.
+- 1 new export test (225 tests in total); README updated.
+
+**Notes**
+- No database changes. This closes the "CSV export does not include it yet" note in the entry below.
+
+---
+
 ## 2026-11-30 — Enter a day as a closing balance
 **Why:** the new broker has no daily profit and loss figure, only the account balance.
 
