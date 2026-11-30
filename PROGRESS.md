@@ -2,6 +2,27 @@
 
 Newest entry first.
 
+## 2026-11-30 — Blue brand colour
+**Why:** to look different from the app Daybook was modelled on, the brand colour moves from green to blue.
+
+**Done**
+- New brand colour tokens in `app/globals.css`: `--accent` (electric blue `#3b9eff`), `--accent-rgb`, `--accent-dark`,
+  `--on-accent` (dark text on blue). Buttons, tab bar, segmented switches, links, headings, glow, grid
+  background, corner brackets, today highlight, progress bars, the account value strip and the privacy / hide
+  buttons now use them. `app/terminal.css` sets the matching blue-tinted greys (text, muted, lines, cards).
+- **Green is kept for profit and red for loss**: win rows, win cells, win bubbles, the green profit numbers
+  and glow, charts, the +/- button, the "within your rule" lot flag and the target-hit celebration are unchanged.
+- Logo (`public/logo-mark.png`), browser tab icon (`app/icon.png`) and phone icon (`app/apple-icon.png`)
+  recoloured from green to blue (same artwork; the bear keeps its dark teal). Browser theme colour updated.
+- Checked in a real browser at phone size with fake data: calendar (week, month, bubbles), analytics, entry pop-up.
+
+**Notes / decisions (owner chose these)**
+- Wins stay green, bright electric blue (not royal blue), logo recoloured.
+- To try another blue later, change the four `--accent*` values in `app/globals.css`; the screens follow.
+- The target-hit celebration is still green (it marks a profit milestone). No data or database changes.
+
+---
+
 ## 2026-11-30 — Closing balance in the CSV download
 **Done**
 - The CSV download now has a fifth column, `closing_balance`, filled in for trading days entered as a
