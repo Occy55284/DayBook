@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useMemo } from "react";
 import {
-  CapitalEntry, Commissions, Lots, Settings, Trades, useCapital, useCommissions, useSettings, useTrades,
+  Balances, CapitalEntry, Commissions, Lots, Settings, Trades, useCapital, useCommissions, useSettings, useTrades,
 } from "@/lib/store";
 
 // Loads your data ONCE when you sign in and shares it with every screen,
@@ -9,6 +9,7 @@ import {
 type Data = {
   trades: Trades;
   lots: Lots;
+  balances: Balances;
   commissions: Commissions;
   settings: Settings;
   setDay: ReturnType<typeof useTrades>["setDay"];
@@ -35,6 +36,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     () => ({
       trades: t.trades,
       lots: t.lots,
+      balances: t.balances,
       commissions: c.commissions,
       settings: s.settings,
       setDay: t.setDay,
