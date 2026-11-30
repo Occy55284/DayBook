@@ -2,6 +2,40 @@
 
 Newest entry first.
 
+## 2026-11-30 — Enter a day as a closing balance
+**Why:** the new broker has no daily profit and loss figure, only the account balance.
+
+**Done**
+- Day pop-up has a **Profit / loss | Closing balance** switch. In balance mode you type the broker's balance
+  and the day's profit or loss is worked out and shown before saving: closing balance - balance at the end of the
+  day before - money put in that day + money taken out that day. The choice is remembered on the device; a day
+  saved from a balance reopens as a balance, a day typed as profit reopens as profit.
+- First balance ever (no capital entered yet): the figure becomes the **starting balance** (a `start` row in
+  `pnl_capital`) and no profit or loss is recorded for that day.
+- Skipped trading days: the next balance covers them, and the box says "covers N days". Editing an earlier day
+  warns that later days were worked out from the old figure (they are not recalculated).
+- Sunday commission pop-up also has **Closing balance**: type the balance after the commission and the commission
+  is worked out (Friday's balance less Sunday's), with its % of the week's profit next to the usual 30% figure.
+  A balance higher than Friday's is refused (it cannot be commission). The 30% suggestion is unchanged.
+- New `lib/balance.ts` (all the maths and the pop-up messages) with 27 tests in `tests/balance.test.ts`
+  (deposits, withdrawals, commission, skipped days, first balance, pence rounding). 224 tests in total.
+- `useTrades` loads and saves the typed balance; `DataProvider` shares it as `balances`.
+
+**Database change (live, applied 2026-11-30)**
+- `pnl_entries.closing_balance numeric` (nullable, must be 0 or more). Existing rows are untouched (16 rows, all
+  empty in the new column). `supabase/schema.sql` updated.
+
+**Decisions (owner chose these)**
+- "Balance" means the broker's closing balance (not equity). Keep the 30% commission. Start from the balance
+  Daybook already shows, or the typed balance if there is none. Accounts stay merged.
+
+**Notes**
+- Profit or loss is worked out once, when you save. `closing_balance` is kept for reference and is not used in
+  any total. The CSV export does not include it yet.
+- Checked in a real browser with a faked login and faked database replies (no real data touched).
+
+---
+
 ## 2026-11-24 — Account value on every screen
 **Done**
 - A slim **Account value** strip under the logo on every signed-in screen (Calendar, Analytics,

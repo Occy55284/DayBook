@@ -6,6 +6,7 @@ import {
 } from "@/lib/dates";
 import { lastLotBefore, lotText, suggestedCommission, weekNetBeforeSunday } from "@/lib/finance";
 import { accountBalance } from "@/lib/capital";
+import { commissionPreview, dayPreview } from "@/lib/balance";
 import { lotStep } from "@/lib/lots";
 import { heatLevel, maxAbsOf } from "@/lib/heat";
 import Money from "./Money";
@@ -31,7 +32,7 @@ function sumPrefix(map: DayMap, prefix: string) {
 }
 
 export default function CalendarView() {
-  const { trades, lots, commissions, capital, settings, setDay, setCommission, ready, failed, error, reload } = useData();
+  const { trades, lots, balances, commissions, capital, settings, setDay, setCommission, addCapital, ready, failed, error, reload } = useData();
   const { money, signed } = useFmt();
   const privacy = usePrivacy();
   const today = new Date();
@@ -56,6 +57,23 @@ export default function CalendarView() {
   function chooseWeekView(v: "list" | "bubbles") {
     setWeekView(v);
     try { localStorage.setItem("daybook-week-view", v); } catch { /* ignore */ }
+  }
+  // The pop-up can take the day's profit or loss directly, or the broker's closing balance (profit is then worked out).
+  // The choice is remembered on this device.
+  const [entryMode, setEntryMode] = useState<"pnl" | "balance">("pnl");
+  const [balanceText, setBalanceText] = useState("");
+  const [saveProblem, setSaveProblem] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  function rememberEntryMode(m: "pnl" | "balance") {
+    try { localStorage.setItem("daybook-entry-mode", m); } catch { /* ignore */ }
+  }
+  function chooseEntryMode(m: "pnl" | "balance") {
+    setEntryMode(m);
+    setSaveProblem(null);
+    rememberEntryMode(m);
+  }
+  function savedEntryMode(): "pnl" | "balance" {
+    try { return localStorage.getItem("daybook-entry-mode") === "balance" ? "balance" : "pnl"; } catch { return "pnl"; }
   }
   const [text, setText] = useState("");
   const [lotInput, setLotInput] = useState("");
@@ -110,8 +128,12 @@ export default function CalendarView() {
   function open(key: string) {
     rememberOpener();
     setEditing({ key, kind: "day" });
+    setSaveProblem(null);
     const existing = trades[key];
     setText(existing !== undefined ? String(existing) : "");
+    // A day saved from a balance reopens as a balance; a day typed as profit reopens as profit.
+    setEntryMode(balances[key] !== undefined ? "balance" : existing !== undefined ? "pnl" : savedEntryMode());
+    setBalanceText(balances[key] !== undefined ? String(balances[key]) : "");
     // Lot size: show what was saved. For a new trade, start from the last lot you used.
     const lastLot = lastLotBefore(lots, key);
     setLotInput(
@@ -122,6 +144,9 @@ export default function CalendarView() {
   function openCommission(sundayKey: string) {
     rememberOpener();
     setEditing({ key: sundayKey, kind: "commission" });
+    setSaveProblem(null);
+    setBalanceText("");
+    setEntryMode(commissions[sundayKey] !== undefined ? "pnl" : savedEntryMode());
     const suggestion = suggestedCommission(trades, sundayKey, settings.commissionPct);
     setCommText(
       commissions[sundayKey] !== undefined ? String(commissions[sundayKey]) : suggestion > 0 ? suggestion.toFixed(2) : ""
@@ -135,23 +160,46 @@ export default function CalendarView() {
   const lotInvalid = lotInput.trim() !== "" && !(parseFloat(lotInput) > 0);
   // Commission must be a number that is zero or more.
   const commInvalid = commText.trim() !== "" && (Number.isNaN(parseFloat(commText)) || parseFloat(commText) < 0);
-  const bad = editing?.kind === "commission" ? commInvalid : invalid || lotInvalid;
+  // What the typed balance means (only looked at when the pop-up is open in balance mode).
+  const dayBalance = editing?.kind === "day" && entryMode === "balance"
+    ? dayPreview(capital, trades, commissions, editing.key, balanceText) : null;
+  const commBalance = editing?.kind === "commission" && entryMode === "balance"
+    ? commissionPreview(capital, trades, commissions, editing.key, balanceText, settings.commissionPct) : null;
+  const startTooLow = dayBalance?.kind === "start" && dayBalance.balance <= 0; // a starting balance must be above 0
+  const bad =
+    editing?.kind === "commission"
+      ? commBalance
+        ? commBalance.kind === "bad" || commBalance.kind === "too-high" || commBalance.kind === "needs-start"
+        : commInvalid
+      : dayBalance
+        ? dayBalance.kind === "bad" || startTooLow || lotInvalid
+        : invalid || lotInvalid;
 
   // The phone number keypad has no minus key, so this button adds/removes it.
   function toggleSign() {
     const t = text.trim();
     setText(t.startsWith("-") ? t.slice(1) : `-${t}`);
   }
-  function save() {
-    if (!editing || bad) return;
+  async function save() {
+    if (!editing || bad || saving) return;
+    const lot = lotInput.trim() === "" ? null : parseFloat(lotInput);
     if (editing.kind === "commission") {
-      setCommission(editing.key, commText.trim() === "" ? null : parseFloat(commText));
+      if (commBalance) setCommission(editing.key, commBalance.kind === "ok" ? commBalance.commission : null);
+      else setCommission(editing.key, commText.trim() === "" ? null : parseFloat(commText));
+    } else if (dayBalance) {
+      if (dayBalance.kind === "start") {
+        // No balance in Daybook yet: this becomes the starting balance (no profit or loss for the day).
+        setSaving(true);
+        const problem = await addCapital({ date: editing.key, kind: "start", amount: dayBalance.balance, note: "Starting balance" });
+        setSaving(false);
+        if (problem) { setSaveProblem(`Couldn't save: ${problem}`); return; }
+      } else if (dayBalance.kind === "pnl") {
+        setDay(editing.key, dayBalance.pnl, lot, parseFloat(balanceText.replace(/,/g, "")));
+      } else {
+        setDay(editing.key, null); // nothing typed: same as Clear
+      }
     } else {
-      setDay(
-        editing.key,
-        text.trim() === "" ? null : parseFloat(text),
-        lotInput.trim() === "" ? null : parseFloat(lotInput)
-      );
+      setDay(editing.key, text.trim() === "" ? null : parseFloat(text), lot);
     }
     closeModal();
   }
@@ -168,9 +216,10 @@ export default function CalendarView() {
     } else {
       const previous = trades[key];
       const previousLot = lots[key];
+      const previousBalance = balances[key];
       if (previous !== undefined) {
         setDay(key, null);
-        setUndo({ message: `${shortDate(key)} cleared`, restore: () => setDay(key, previous, previousLot ?? null) });
+        setUndo({ message: `${shortDate(key)} cleared`, restore: () => setDay(key, previous, previousLot ?? null, previousBalance ?? null) });
       }
     }
     closeModal();
@@ -436,8 +485,70 @@ export default function CalendarView() {
           >
             <h2 id="dialog-title">{fromKey(editing.key).toDateString()}</h2>
 
+            <div className="field-label" style={{ marginTop: 0 }}>
+              {editing.kind === "day" ? "Enter the day as" : "Enter the commission as"}
+            </div>
+            <div className="chips">
+              <button type="button" className={`chip ${entryMode === "pnl" ? "on" : ""}`} aria-pressed={entryMode === "pnl"}
+                onClick={() => chooseEntryMode("pnl")}>
+                {editing.kind === "day" ? "Profit / loss" : "Amount"}
+              </button>
+              <button type="button" className={`chip ${entryMode === "balance" ? "on" : ""}`} aria-pressed={entryMode === "balance"}
+                onClick={() => chooseEntryMode("balance")}>
+                Closing balance
+              </button>
+            </div>
+
             {editing.kind === "day" ? (
               <>
+                {dayBalance ? (
+                  <>
+                    <input
+                      autoFocus
+                      inputMode="decimal"
+                      aria-label="Closing balance in pounds"
+                      placeholder="Closing balance, e.g. 5240.00"
+                      value={balanceText}
+                      onChange={(e) => setBalanceText(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && save()}
+                    />
+                    {dayBalance.kind === "empty" && (
+                      <p className="amount-hint muted">Type the balance your broker shows at the end of the day.</p>
+                    )}
+                    {dayBalance.kind === "bad" && (
+                      <p className="neg amount-hint" role="alert">Enter a number of 0 or more, e.g. 5240.00</p>
+                    )}
+                    {dayBalance.kind === "start" && (
+                      <p className={`amount-hint ${startTooLow ? "neg" : "muted"}`} role={startTooLow ? "alert" : undefined}>
+                        {startTooLow
+                          ? "A starting balance must be above £0."
+                          : "Daybook has no balance yet, so this becomes your starting balance. No profit or loss is recorded for this day."}
+                      </p>
+                    )}
+                    {dayBalance.kind === "pnl" && (
+                      <>
+                        <p className="amount-hint muted">
+                          Balance at the end of the day before: {money(dayBalance.previous)}
+                        </p>
+                        <p className={`amount-hint ${dayBalance.pnl < 0 ? "neg" : "pos"}`} aria-live="polite">
+                          This day&apos;s profit / loss: <strong>{signed(dayBalance.pnl)}</strong>
+                        </p>
+                        {dayBalance.missedDays > 0 && (
+                          <p className="amount-hint muted">
+                            Nothing entered for {dayBalance.missedDays === 1 ? "1 day" : `${dayBalance.missedDays} days`} before this, so
+                            this covers {dayBalance.missedDays + 1} days.
+                          </p>
+                        )}
+                        {dayBalance.laterEntries && (
+                          <p className="amount-hint muted">
+                            Days after this one were worked out from the old figure. Re-enter them if they now look wrong.
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </>
+                ) : (
+                <>
                 <div className="amount-row">
                   <button
                     type="button"
@@ -462,6 +573,8 @@ export default function CalendarView() {
                   />
                 </div>
                 {invalid && <p className="neg amount-hint" role="alert">Enter a number, e.g. 41.10</p>}
+                </>
+                )}
 
                 <div className="field-label">Lot size you traded</div>
                 <div className="chips">
@@ -494,6 +607,48 @@ export default function CalendarView() {
               </>
             ) : (
               <>
+                {commBalance ? (
+                  <>
+                    <input
+                      autoFocus
+                      inputMode="decimal"
+                      aria-label="Balance after the commission, in pounds"
+                      placeholder="Balance after commission, e.g. 5190.00"
+                      value={balanceText}
+                      onChange={(e) => setBalanceText(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && save()}
+                    />
+                    {commBalance.kind === "empty" && (
+                      <p className="amount-hint muted">
+                        Type the balance your broker shows after the commission was taken. Daybook works out the commission
+                        from the drop since Friday.
+                      </p>
+                    )}
+                    {commBalance.kind === "bad" && (
+                      <p className="neg amount-hint" role="alert">Enter a number of 0 or more, e.g. 5190.00</p>
+                    )}
+                    {commBalance.kind === "needs-start" && (
+                      <p className="neg amount-hint" role="alert">
+                        Daybook has no balance to compare with yet. Enter a closing balance on a trading day first.
+                      </p>
+                    )}
+                    {commBalance.kind === "too-high" && (
+                      <p className="neg amount-hint" role="alert">
+                        That is {money(commBalance.gain)} higher than Friday&apos;s balance, so it can&apos;t be commission. Check the
+                        figure, or enter the week&apos;s days first.
+                      </p>
+                    )}
+                    {commBalance.kind === "ok" && (
+                      <p className="amount-hint muted" aria-live="polite">
+                        Commission: <strong>{money(commBalance.commission)}</strong>
+                        {commBalance.weekProfit > 0
+                          ? ` (${Math.round((commBalance.commission / commBalance.weekProfit) * 1000) / 10}% of the week's ${money(commBalance.weekProfit)} profit; ${settings.commissionPct}% would be ${money(commBalance.suggested)})`
+                          : " (the week's trades made no profit)"}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                <>
                 <div className="field-label" style={{ marginTop: 0 }}>
                   Broker commission ({settings.commissionPct}% of the week&apos;s profit)
                 </div>
@@ -514,13 +669,16 @@ export default function CalendarView() {
                     your broker took a different amount, or empty it for none.
                   </p>
                 )}
+                </>
+                )}
               </>
             )}
 
+            {saveProblem && <p className="neg amount-hint" role="alert">{saveProblem}</p>}
             <div className="btns">
               <button className="b-cancel" onClick={closeModal}>Cancel</button>
               <button className="b-clear" onClick={clearDay}>Clear</button>
-              <button className="b-save" onClick={save} disabled={bad}>Save</button>
+              <button className="b-save" onClick={save} disabled={bad || saving}>{saving ? "Saving…" : "Save"}</button>
             </div>
           </div>
         </div>

@@ -6,12 +6,18 @@ after the broker's commission.
 
 ## How it works
 - **Trading week:** Monday to Friday. No trading at the weekend.
-- **Daily entry:** tap a day, type the profit or loss (the **+/-** button switches sign, because phone
-  number keypads have no minus key) and pick the lot size you traded (0.01, 0.02 ...). Lot size is for
-  reference only and never affects a total.
+- **Daily entry:** tap a day and choose how to enter it:
+  - **Profit / loss:** type the day's result (the **+/-** button switches sign, because phone number keypads have
+    no minus key).
+  - **Closing balance:** for brokers that only show the account balance. Type the balance at the end of the day and
+    Daybook works out the profit or loss: *today's balance minus the balance at the end of the day before*, ignoring
+    deposits and withdrawals made that day. It shows the result before you save. The first time (when Daybook has no
+    balance yet) the figure you type becomes your **starting balance**. If a day was skipped, the next balance covers
+    both days, and the box says so. Editing an earlier day does not change later days: the box warns you.
+  - Either way, pick the lot size you traded (0.01, 0.02 ...). Lot size is for reference only and never affects a total.
 - **Sunday commission:** the broker takes a percentage (default 30%) of the week's profit on the Sunday
   after it. Each week has a **Sun** row under Friday. Tap it to enter the commission; it is filled in with
-  the percentage of that week's profit, and you can change it. After a losing week none is suggested.
+  the percentage of that week's profit, and you can change it. After a losing week none is suggested. Or choose **Closing balance** and type the balance after the commission was taken: Daybook works out the commission from the drop since Friday and shows what percentage of the week it was.
 - **Real profit:** totals are after commission, with a line showing the commission and the trades-only figure.
 - **Analytics:** net profit, best / worst / average day, streak, daily profit and loss bars and a running total.
 - **Your data:** Settings has the commission percentage and a CSV download of everything you've entered.
