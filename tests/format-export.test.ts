@@ -32,10 +32,10 @@ describe("CSV export", () => {
       { "2026-11-15": 39.89 }
     );
     expect(csv).toBe(
-      "date,type,amount,lot_size\n" +
-        "2026-11-09,trade,41.1,0.01\n" +
-        "2026-11-10,trade,25.69,\n" +
-        "2026-11-15,commission,39.89,\n"
+      "date,type,amount,lot_size,closing_balance\n" +
+        "2026-11-09,trade,41.1,0.01,\n" +
+        "2026-11-10,trade,25.69,,\n" +
+        "2026-11-15,commission,39.89,,\n"
     );
   });
 
@@ -46,7 +46,7 @@ describe("CSV export", () => {
   });
 
   it("is just the header when there is nothing", () => {
-    expect(buildCsv({}, {}, {})).toBe("date,type,amount,lot_size\n");
+    expect(buildCsv({}, {}, {})).toBe("date,type,amount,lot_size,closing_balance\n");
   });
 
   it("names the file with today's date", () => {
@@ -65,14 +65,33 @@ describe("buildCsv with capital", () => {
       ]
     ).trim().split("\n");
     expect(lines).toEqual([
-      "date,type,amount,lot_size",
-      "2026-11-01,start,1000,",
-      "2026-11-02,trade,10,",
-      "2026-11-02,bonus,50,",
-      "2026-11-09,withdrawal,200,",
+      "date,type,amount,lot_size,closing_balance",
+      "2026-11-01,start,1000,,",
+      "2026-11-02,trade,10,,",
+      "2026-11-02,bonus,50,,",
+      "2026-11-09,withdrawal,200,,",
     ]);
   });
   it("still works with no capital argument", () => {
-    expect(buildCsv({ "2026-11-02": 10 }, {}, {})).toBe("date,type,amount,lot_size\n2026-11-02,trade,10,\n");
+    expect(buildCsv({ "2026-11-02": 10 }, {}, {})).toBe("date,type,amount,lot_size,closing_balance\n2026-11-02,trade,10,,\n");
+  });
+});
+
+describe("buildCsv with closing balances", () => {
+  it("fills closing_balance only for trading days entered as a balance", () => {
+    const csv = buildCsv(
+      { "2026-11-09": 41.1, "2026-11-10": 25.69 },
+      { "2026-11-09": 0.01 },
+      { "2026-11-15": 39.89 },
+      [{ id: "a", date: "2026-11-08", kind: "start", amount: 1000, note: "" }],
+      { "2026-11-10": 1066.79 }
+    );
+    expect(csv).toBe(
+      "date,type,amount,lot_size,closing_balance\n" +
+        "2026-11-08,start,1000,,\n" +
+        "2026-11-09,trade,41.1,0.01,\n" +
+        "2026-11-10,trade,25.69,,1066.79\n" +
+        "2026-11-15,commission,39.89,,\n"
+    );
   });
 });
