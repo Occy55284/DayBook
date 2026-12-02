@@ -30,5 +30,5 @@ export function formatCodeInput(raw: string): string {
 // The message the owner copies and sends to a new member.
 export function shareMessage(code: string, origin: string, expiresAt: string): string {
   const until = new Date(expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-  return `You're invited to Daybook, a trading journal. Open ${origin}, tap "Join with an invite code" and enter ${code}. The code works once and expires on ${until}.`;
+  return `You're invited to Daybook, a trading journal. Open ${origin}, tap "Join with an invite code" and enter ${code}. The code works once and expires on ${until}. Please don't use the same password as your Startrader account.`;
 }
