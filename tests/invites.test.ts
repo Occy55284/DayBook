@@ -50,4 +50,9 @@ describe("shareMessage", () => {
     expect(m).toContain("27 November");
     expect(m).toContain("Join with an invite code");
   });
+
+  it("reminds them not to reuse their Startrader password", () => {
+    const m = shareMessage("K7QM-X2PA-9WTD", "https://daybook.example", "2026-11-27T12:00:00Z");
+    expect(m).toContain("same password as your Startrader account");
+  });
 });
