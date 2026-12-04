@@ -2,6 +2,32 @@
 
 Newest entry first.
 
+## 2026-12-04 — "How is my copy trader doing?" on the Stats tab
+**Why:** Daybook is used to follow a copy-trading provider, so the useful questions are about the provider and the
+account, not about the user's own trading habits (no trade notes or emotion tags).
+
+**Done**
+- New section at the bottom of the Stats tab, in `components/CopyReportView.tsx`, with the maths in `lib/copy-report.ts`:
+  - **Maximum drawdown:** the biggest fall from a high point to a later low, after the Sunday commission, with the dates
+    and (when capital is entered) as a % of the account at the peak. Also how far below the latest high you are today.
+  - **Risk figures:** profit factor (total won / total lost), win and loss days, average win, average loss, longest
+    winning and losing runs.
+  - **Consistency:** how many weeks and months ended in profit after commission.
+  - **Commission:** made by the trades, taken as commission, what you kept, and the % taken.
+  - A note appears while fewer than 20 days are logged.
+- 18 new tests in `tests/copy-report.test.ts` (260 in total), including a hand-worked drawdown example. Typecheck,
+  tests and `npm run build` pass; the section was rendered with sample data.
+
+**Notes / decisions**
+- The running total starts at 0, so losing money from the first day counts as a drawdown from the start.
+- Drawdown % = fall / (money put in + profit at the peak). It uses total money in and ignores when deposits or
+  withdrawals happened, so it is an approximation. It is left blank when no capital has been entered.
+- A flat day (exactly 0) is neither a win nor a loss and ends a run.
+- Months are counted by the date of each entry, so a Sunday commission after a month-end falls in the next month.
+- No database changes. Not yet looked at on a phone with real data.
+
+---
+
 ## 2026-12-04 — Statistics tab: best trading day and best week
 **Why:** to give Daybook something that makes it stand out: "which weekday do I trade best on?", backed by figures.
 
