@@ -5,6 +5,7 @@ import {
   bestAndWorstWeek, bestAndWorstWeekday, weekSummaries, weekdayStats,
 } from "@/lib/weekday-stats";
 import { BarChart } from "./AnalyticsView";
+import CopyReportView from "./CopyReportView";
 import { useData } from "./DataProvider";
 import { LoadError, Skeleton } from "./LoadState";
 import { useFmt } from "./Privacy";
@@ -117,6 +118,8 @@ export default function StatsView() {
           )}
         </div>
       )}
+
+      <CopyReportView />
     </>
   );
 }
