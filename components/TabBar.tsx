@@ -11,7 +11,7 @@ const ICONS: Record<string, React.ReactNode> = {
 const TABS = [
   { href: "/", label: "Calendar", icon: "calendar" },
   { href: "/analytics", label: "Analytics", icon: "chart" },
-  { href: "/statistics", label: "Stats", icon: "stats" },
+  { href: "/statistics", label: "Insights", icon: "stats" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
 

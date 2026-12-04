@@ -25,21 +25,36 @@ const PAD = { top: 12, right: 8, bottom: 24, left: 8 };
 const PLOT_H = H - PAD.top - PAD.bottom;
 
 // Chart 1: one bar per day (or per month in Year / All). Green = profit, red = loss.
-export function BarChart({ bars }: { bars: Bar[] }) {
+// Optional extras (used on the Stats page): `showValues` writes each bar's number above it (below it for a loss),
+// skipping any label that would not fit; `highlight` outlines one bar (the index of the best one).
+export function BarChart({ bars, showValues = false, format, highlight, label = "Profit and loss per day" }: {
+  bars: Bar[];
+  showValues?: boolean;
+  format?: (n: number) => string;
+  highlight?: number;
+  label?: string;
+}) {
   const values = bars.map((b) => b.value ?? 0);
   const top = Math.max(0, ...values);
   const bottom = Math.min(0, ...values);
   const span = top - bottom || 1;
-  const y = (v: number) => PAD.top + ((top - v) / span) * PLOT_H;
+  // Leave room for the numbers: above the tallest bar, and below the lowest one when there are losses.
+  const padTop = showValues ? 24 : PAD.top;
+  const padBottom = PAD.bottom + (showValues && bottom < 0 ? 14 : 0);
+  const plotH = H - padTop - padBottom;
+  const y = (v: number) => padTop + ((top - v) / span) * plotH;
   const slot = (W - PAD.left - PAD.right) / bars.length;
   const barW = Math.min(slot * 0.7, 28);
   const labelEvery = Math.ceil(bars.length / 8);
+  const text = (n: number) => (format ? format(n) : String(Math.round(n * 100) / 100));
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Profit and loss per day" className="chart">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="chart">
       <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="#374151" strokeWidth="1" />
       {bars.map((b, i) => {
         const cx = PAD.left + slot * i + slot / 2;
+        const valueText = showValues && b.value !== null ? text(b.value) : null;
+        const fits = valueText !== null && valueText.length * 6 <= slot; // about 6px a character at this size
         return (
           <g key={i}>
             {b.value !== null && (
@@ -50,7 +65,21 @@ export function BarChart({ bars }: { bars: Bar[] }) {
                 height={Math.max(Math.abs(y(b.value) - y(0)), 2)}
                 rx="4"
                 fill={b.value >= 0 ? "var(--green)" : "var(--red)"}
+                stroke={highlight === i ? "var(--accent)" : "none"}
+                strokeWidth={highlight === i ? 2.5 : 0}
               />
+            )}
+            {fits && b.value !== null && (
+              <text
+                x={cx}
+                y={b.value >= 0 ? y(b.value) - 6 : y(b.value) + 14}
+                textAnchor="middle"
+                fontSize="10"
+                fontWeight={highlight === i ? 700 : 500}
+                fill="var(--text)"
+              >
+                {valueText}
+              </text>
             )}
             {i % labelEvery === 0 && (
               <text x={cx} y={H - 6} textAnchor="middle" fontSize="11" fill="var(--muted)">{b.label}</text>
