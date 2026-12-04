@@ -2,6 +2,29 @@
 
 Newest entry first.
 
+## 2026-12-04 — Return on capital; commission card removed from Stats
+**Done**
+- **Return on capital, month by month** in the "How is my copy trader doing?" section of the Stats tab: average
+  month, best month, a bar chart and a table of the latest 12 months (profit and return %), worst month in the note.
+  Maths in `monthlyReturns` and `returnHighlights` (`lib/copy-report.ts`).
+- Without any capital entered, the card says where to add it (the "Return on your money" card on Analytics).
+- **Removed the "Commission: what you keep" card** from the Stats tab, at the owner's request ("for now").
+- 12 new tests (272 in total). Typecheck, tests and `npm run build` pass; both versions of the card rendered with
+  sample data.
+
+**Notes / decisions**
+- A month's return = that month's profit (after the Sunday commission) / the account on the 1st of the month, plus any
+  money added during the month (starting balance, own money, bonus). The account on the 1st = money in - withdrawals +
+  all earlier profit, using the dates on the capital entries.
+- Money taken out during a month does not shrink that month's base (so taking profit out does not flatter the %); it
+  lowers the following months' starting account.
+- Only months with a logged trading day are listed. A month with a bonus but no own money has no %.
+- To bring the commission card back: `commissionDrag` and its tests are still in `lib/copy-report.ts`; only the card in
+  `components/CopyReportView.tsx` was removed. Commission still reduces every profit figure on the page.
+- No database changes. Not yet looked at on a phone with real data.
+
+---
+
 ## 2026-12-04 — "How is my copy trader doing?" on the Stats tab
 **Why:** Daybook is used to follow a copy-trading provider, so the useful questions are about the provider and the
 account, not about the user's own trading habits (no trade notes or emotion tags).

@@ -22,7 +22,7 @@ after the broker's commission.
 - **Analytics:** net profit, best / worst / average day, streak, daily profit and loss bars and a running total.
 - **Stats:** which weekday you trade best on (average, total and win rate for Monday to Friday), your best and worst week,
   and a "How is my copy trader doing?" section: maximum drawdown, profit factor, average win and loss, winning and losing
-  runs, how many weeks and months were profitable, and how much of the profit commission takes.
+  runs, how many weeks and months were profitable, and your return on capital month by month.
 - **Your data:** Settings has the commission percentage and a CSV download of everything you've entered (including the closing balance for days entered that way).
 - Money is shown in pounds (£).
 

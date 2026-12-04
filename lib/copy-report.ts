@@ -1,6 +1,6 @@
 import { realDays } from "./finance";
 import { weekSummaries } from "./weekday-stats";
-import type { Commissions, Trades } from "./store";
+import type { CapitalEntry, Commissions, Trades } from "./store";
 
 // "How is my copy trader doing?" figures. All pure maths: no screen code.
 
@@ -126,4 +126,58 @@ export function commissionDrag(trades: Trades, commissions: Commissions): Commis
     kept: round2(gross - commission),
     pctTaken: gross > 0 ? (commission / gross) * 100 : null,
   };
+}
+
+export type MonthReturn = {
+  month: string;      // "2026-11"
+  profit: number;     // what the month made after the Sunday commission
+  base: number;       // the account at the start of the month, plus money added during it
+  pct: number | null; // profit / base as a % (null when no money in has been entered, or the base is 0 or less)
+};
+
+// Return on capital, month by month, oldest first. Only months that have a logged trading day are listed.
+//   base = what was in the account on the 1st of the month (money in, minus withdrawals, plus all earlier profit)
+//          + money added during the month (starting balance, own money, bonus).
+// Withdrawals during a month do not shrink that month's base, so taking profit out does not flatter the %.
+export function monthlyReturns(trades: Trades, commissions: Commissions, capital: CapitalEntry[]): MonthReturn[] {
+  const real = realDays(trades, commissions);
+  const profitBy: Record<string, number> = {};
+  for (const key of Object.keys(real)) {
+    const month = key.slice(0, 7);
+    profitBy[month] = (profitBy[month] ?? 0) + real[key];
+  }
+  const hasMoneyIn = capital.some((c) => c.kind !== "withdrawal");
+  const months = [...new Set(Object.keys(trades).map((k) => k.slice(0, 7)))].sort();
+
+  return months.map((month) => {
+    const first = `${month}-01`;
+    let balance = 0; // the account on the 1st
+    let added = 0;   // money put in during the month
+    for (const key of Object.keys(real)) if (key < first) balance += real[key];
+    for (const c of capital) {
+      if (c.date < first) balance += c.kind === "withdrawal" ? -c.amount : c.amount;
+      else if (c.date.startsWith(month) && c.kind !== "withdrawal") added += c.amount;
+    }
+    const base = balance + added;
+    const profit = round2(profitBy[month] ?? 0);
+    return {
+      month,
+      profit,
+      base: round2(base),
+      pct: hasMoneyIn && base > 0 ? (profit / base) * 100 : null,
+    };
+  });
+}
+
+// The best month, the worst month and the average month, by return. Months with no % are left out.
+// `worst` is null when there is only one month to compare.
+export function returnHighlights(months: MonthReturn[]): {
+  best: MonthReturn | null; worst: MonthReturn | null; average: number | null;
+} {
+  const counted = months.filter((m) => m.pct !== null);
+  if (counted.length === 0) return { best: null, worst: null, average: null };
+  const best = counted.reduce((a, b) => (b.pct! > a.pct! ? b : a));
+  const worst = counted.reduce((a, b) => (b.pct! < a.pct! ? b : a));
+  const average = counted.reduce((s, m) => s + m.pct!, 0) / counted.length;
+  return { best, worst: counted.length > 1 ? worst : null, average };
 }
