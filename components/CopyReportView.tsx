@@ -2,31 +2,41 @@
 import { useMemo } from "react";
 import { fromKey } from "@/lib/dates";
 import { capitalSummary } from "@/lib/capital";
-import { commissionDrag, consistency, drawdownPct, maxDrawdown, riskStats } from "@/lib/copy-report";
+import { BarChart } from "./AnalyticsView";
+import {
+  consistency, drawdownPct, maxDrawdown, monthlyReturns, returnHighlights, riskStats,
+} from "@/lib/copy-report";
 import { useData } from "./DataProvider";
 import { useFmt } from "./Privacy";
 
 const cls = (n: number) => (n > 0 ? "pos" : n < 0 ? "neg" : "");
+const monthLabel = (month: string, withYear = true) =>
+  fromKey(`${month}-01`).toLocaleDateString("en-GB", withYear ? { month: "short", year: "numeric" } : { month: "short" });
+// The table and chart show the latest months only, so they stay readable after years of data.
+const SHOWN_MONTHS = 12;
 const day = (key: string) => fromKey(key).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 // With fewer logged days than this, the figures are only a first impression.
 const ENOUGH_DAYS = 20;
 
 // "How is my copy trader doing?": the worst fall, the risk figures, how consistent the results are,
-// and how much of the profit the broker's commission takes. Everything is worked out from days already logged.
+// and the return on capital month by month. Everything is worked out from days already logged.
 export default function CopyReportView() {
   const { trades, commissions, capital } = useData();
-  const { money, plainPct } = useFmt();
+  const { money, plainPct, pct } = useFmt();
 
   const dd = useMemo(() => maxDrawdown(trades, commissions), [trades, commissions]);
   const risk = useMemo(() => riskStats(trades), [trades]);
   const cons = useMemo(() => consistency(trades, commissions), [trades, commissions]);
-  const drag = useMemo(() => commissionDrag(trades, commissions), [trades, commissions]);
+  const months = useMemo(() => monthlyReturns(trades, commissions, capital), [trades, commissions, capital]);
+  const highlights = useMemo(() => returnHighlights(months), [months]);
   const moneyIn = useMemo(() => {
     const s = capitalSummary(capital, 0);
     return s.ownMoney + s.bonus;
   }, [capital]);
 
   if (risk.days === 0) return null;
+
+  const shown = months.slice(-SHOWN_MONTHS);
 
   const ddPct = drawdownPct(dd, moneyIn);
   const ofWeeks = cons.weeks ? Math.round((cons.profitableWeeks / cons.weeks) * 100) : 0;
@@ -111,30 +121,52 @@ export default function CopyReportView() {
       </div>
 
       <div className="card" style={{ marginBottom: 12 }}>
-        <div className="label">Commission: what you keep</div>
-        <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8, fontSize: 15 }}>
-          <tbody>
-            <tr>
-              <td style={{ padding: "6px 0" }}>Made by the trades</td>
-              <td className={cls(drag.gross)} style={{ textAlign: "right" }}>{money(drag.gross)}</td>
-            </tr>
-            <tr style={{ borderTop: "1px solid var(--line)" }}>
-              <td style={{ padding: "6px 0" }}>Taken as commission</td>
-              <td className={drag.commission > 0 ? "neg" : ""} style={{ textAlign: "right" }}>
-                {drag.commission > 0 ? `-${money(drag.commission)}` : money(0)}
-              </td>
-            </tr>
-            <tr style={{ borderTop: "1px solid var(--line)", fontWeight: 700 }}>
-              <td style={{ padding: "6px 0" }}>You kept</td>
-              <td className={cls(drag.kept)} style={{ textAlign: "right" }}>{money(drag.kept)}</td>
-            </tr>
-          </tbody>
-        </table>
-        {drag.pctTaken !== null && (
+        <div className="label">Return on capital, month by month</div>
+        {highlights.average === null ? (
           <p className="amount-hint muted" style={{ marginTop: 8 }}>
-            Commission has taken {plainPct(drag.pctTaken)} of what the trades made.
-            It is only charged on profitable weeks, so a losing week costs you the whole loss.
+            Add your starting balance or own money in the &ldquo;Return on your money&rdquo; card on the Analytics tab,
+            and each month&rsquo;s profit will be shown as a % of your account.
           </p>
+        ) : (
+          <>
+            <div className="row2 tiles" style={{ marginTop: 8, marginBottom: 8 }}>
+              <div>
+                <div className="label">Average month</div>
+                <div className={`tile ${cls(highlights.average)}`}>{pct(highlights.average)}</div>
+                <small>across {months.filter((m) => m.pct !== null).length} months</small>
+              </div>
+              <div>
+                <div className="label">Best month</div>
+                <div className={`tile ${cls(highlights.best!.pct!)}`}>{pct(highlights.best!.pct!)}</div>
+                <small>{monthLabel(highlights.best!.month)}</small>
+              </div>
+            </div>
+            <BarChart bars={shown.map((m) => ({ label: monthLabel(m.month, false), value: m.pct }))} />
+            <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8, fontSize: 14 }}>
+              <thead>
+                <tr style={{ color: "var(--muted)", textAlign: "right" }}>
+                  <th style={{ textAlign: "left", fontWeight: 600, padding: "4px 0" }}>Month</th>
+                  <th style={{ fontWeight: 600 }}>Profit</th>
+                  <th style={{ fontWeight: 600 }}>Return</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...shown].reverse().map((m) => (
+                  <tr key={m.month} style={{ textAlign: "right", borderTop: "1px solid var(--line)" }}>
+                    <td style={{ textAlign: "left", padding: "8px 0" }}>{monthLabel(m.month)}</td>
+                    <td className={cls(m.profit)}>{money(m.profit)}</td>
+                    <td className={m.pct === null ? "" : cls(m.pct)}>{m.pct === null ? "–" : pct(m.pct)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="amount-hint muted" style={{ marginTop: 8 }}>
+              Each month&rsquo;s profit (after commission) as a % of your account at the start of that month, plus any money
+              you added during it. Money taken out lowers the next month&rsquo;s starting account.
+              {months.length > SHOWN_MONTHS ? ` Showing the latest ${SHOWN_MONTHS} months.` : ""}
+              {highlights.worst ? ` Worst month: ${monthLabel(highlights.worst.month)} (${pct(highlights.worst.pct!)}).` : ""}
+            </p>
+          </>
         )}
       </div>
 

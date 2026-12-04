@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { commissionDrag, consistency, drawdownPct, maxDrawdown, riskStats } from "../lib/copy-report";
+import type { CapitalEntry } from "../lib/store";
+import {
+  commissionDrag, consistency, drawdownPct, maxDrawdown, monthlyReturns, returnHighlights, riskStats,
+} from "../lib/copy-report";
 
 // 2026-11-09 is a Monday. This is the worked example from the explanation:
 // +50, +30, -40, -25, +60  =>  running 50, 80 (peak), 40, 15 (low), 75
@@ -135,5 +138,104 @@ describe("commissionDrag", () => {
   it("no % when the trades have not made a profit", () => {
     expect(commissionDrag({ "2026-11-09": -10 }, {}).pctTaken).toBeNull();
     expect(commissionDrag({}, {})).toEqual({ gross: 0, commission: 0, kept: 0, pctTaken: null });
+  });
+});
+
+let id = 0;
+const cap = (kind: CapitalEntry["kind"], amount: number, date: string): CapitalEntry =>
+  ({ id: String(++id), date, kind, amount, note: "" });
+
+describe("monthlyReturns", () => {
+  it("a month's return is its profit over the account at the start of the month", () => {
+    // 1000 starting balance, Nov makes 100 => 10%. Dec then starts with 1100 and makes 55 => 5%.
+    const months = monthlyReturns(
+      { "2026-11-09": 100, "2026-12-01": 55 },
+      {},
+      [cap("start", 1000, "2026-11-01")],
+    );
+    expect(months).toEqual([
+      { month: "2026-11", profit: 100, base: 1000, pct: 10 },
+      { month: "2026-12", profit: 55, base: 1100, pct: 5 },
+    ]);
+  });
+
+  it("uses profit AFTER the Sunday commission", () => {
+    const [nov] = monthlyReturns({ "2026-11-09": 100 }, { "2026-11-15": 30 }, [cap("start", 1000, "2026-11-01")]);
+    expect(nov.profit).toBe(70);
+    expect(nov.pct).toBeCloseTo(7, 10);
+  });
+
+  it("a withdrawal lowers the NEXT month's starting account", () => {
+    const [, dec] = monthlyReturns(
+      { "2026-11-09": 100, "2026-12-01": 90 },
+      {},
+      [cap("start", 1000, "2026-11-01"), cap("withdrawal", 200, "2026-11-20")],
+    );
+    expect(dec.base).toBe(900); // 1000 + 100 - 200
+    expect(dec.pct).toBeCloseTo(10, 10);
+  });
+
+  it("money added during the month counts towards that month's base", () => {
+    const [, dec] = monthlyReturns(
+      { "2026-11-09": 100, "2026-12-01": 60 },
+      {},
+      [cap("start", 1000, "2026-11-01"), cap("deposit", 500, "2026-12-10")],
+    );
+    expect(dec.base).toBe(1600); // 1100 at the start of the month + 500 added
+    expect(dec.pct).toBeCloseTo(3.75, 10);
+  });
+
+  it("a withdrawal during the month does not shrink that month's base", () => {
+    const [nov] = monthlyReturns(
+      { "2026-11-09": 100 },
+      {},
+      [cap("start", 1000, "2026-11-01"), cap("withdrawal", 300, "2026-11-20")],
+    );
+    expect(nov.base).toBe(1000);
+    expect(nov.pct).toBeCloseTo(10, 10);
+  });
+
+  it("a losing month is a negative %", () => {
+    const [nov] = monthlyReturns({ "2026-11-09": -50 }, {}, [cap("start", 1000, "2026-11-01")]);
+    expect(nov.pct).toBeCloseTo(-5, 10);
+  });
+
+  it("no capital entered: the profit is shown but there is no %", () => {
+    expect(monthlyReturns({ "2026-11-09": 100 }, {}, [])).toEqual([
+      { month: "2026-11", profit: 100, base: 0, pct: null },
+    ]);
+  });
+
+  it("only withdrawals entered: still no %", () => {
+    const [nov] = monthlyReturns({ "2026-11-09": 100 }, {}, [cap("withdrawal", 50, "2026-10-01")]);
+    expect(nov.pct).toBeNull();
+  });
+
+  it("only months with a trading day are listed, oldest first", () => {
+    const months = monthlyReturns({ "2026-12-01": 5, "2026-10-05": 5 }, {}, [cap("start", 100, "2026-10-01")]);
+    expect(months.map((m) => m.month)).toEqual(["2026-10", "2026-12"]);
+  });
+});
+
+describe("returnHighlights", () => {
+  const m = (month: string, pct: number | null) => ({ month, profit: 0, base: 0, pct });
+
+  it("best, worst and average month", () => {
+    const h = returnHighlights([m("2026-09", 4), m("2026-10", -2), m("2026-11", 10)]);
+    expect(h.best?.month).toBe("2026-11");
+    expect(h.worst?.month).toBe("2026-10");
+    expect(h.average).toBeCloseTo(4, 10);
+  });
+
+  it("leaves out months with no %, and has no worst with only one month", () => {
+    const h = returnHighlights([m("2026-09", null), m("2026-10", 3)]);
+    expect(h.best?.month).toBe("2026-10");
+    expect(h.worst).toBeNull();
+    expect(h.average).toBe(3);
+  });
+
+  it("nothing to show", () => {
+    expect(returnHighlights([])).toEqual({ best: null, worst: null, average: null });
+    expect(returnHighlights([m("2026-09", null)])).toEqual({ best: null, worst: null, average: null });
   });
 });
