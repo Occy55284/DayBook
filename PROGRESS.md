@@ -2,6 +2,30 @@
 
 Newest entry first.
 
+## 2026-12-04 — UI polish: chart numbers, month names, "Stats" renamed "Insights"
+**Why:** a look at the app on a phone-sized screen (with sample data) showed the charts had no numbers, "Analytics" and
+"Stats" sounded like the same thing, and September was spelt "Sept" next to three-letter months.
+
+**Done**
+- `BarChart` (in `components/AnalyticsView.tsx`) has optional `showValues`, `format`, `highlight` and `label` settings.
+  With `showValues` each bar's number is written above it (below it for a loss), and a number that would not fit in a
+  crowded chart is skipped. `highlight` outlines one bar. The Analytics charts do not use them, so they look the same.
+- Weekday chart: the number on every bar, and the best weekday outlined to match the star in the table.
+- Return-on-capital chart: the % on every bar.
+- Months are always three letters ("Sep", not "Sept").
+- The tab and page title are now **Insights** (was Stats). The web address is still `/statistics`, so nothing breaks.
+- A little more space under the return card's title.
+- 6 new tests in `tests/bar-chart.test.tsx` (278 in total). Typecheck, tests and `npm run build` pass; the pages
+  were screenshotted at phone size with sample data.
+
+**Notes / ideas not done yet**
+- The Insights page is about three screens long. Idea: a Weekdays / Risk / Returns switch at the top.
+- The small `// LABEL` captions and grey hint text are the dimmest text in the app; their colour contrast has not been measured.
+- Not yet checked: tablet and desktop widths, and the day-entry pop-up.
+- No data or database changes.
+
+---
+
 ## 2026-12-04 — Return on capital; commission card removed from Stats
 **Done**
 - **Return on capital, month by month** in the "How is my copy trader doing?" section of the Stats tab: average

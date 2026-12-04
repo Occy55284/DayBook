@@ -1,6 +1,6 @@
 "use client";
 import { useMemo } from "react";
-import { fromKey } from "@/lib/dates";
+import { fromKey, monthName } from "@/lib/dates";
 import { capitalSummary } from "@/lib/capital";
 import { BarChart } from "./AnalyticsView";
 import {
@@ -10,8 +10,12 @@ import { useData } from "./DataProvider";
 import { useFmt } from "./Privacy";
 
 const cls = (n: number) => (n > 0 ? "pos" : n < 0 ? "neg" : "");
-const monthLabel = (month: string, withYear = true) =>
-  fromKey(`${month}-01`).toLocaleDateString("en-GB", withYear ? { month: "short", year: "numeric" } : { month: "short" });
+// "Nov 2026" (or just "Nov"). Always three letters, so September is "Sep", not "Sept".
+const monthLabel = (month: string, withYear = true) => {
+  const [year, m] = month.split("-").map(Number);
+  const name = monthName(m - 1).slice(0, 3);
+  return withYear ? `${name} ${year}` : name;
+};
 // The table and chart show the latest months only, so they stay readable after years of data.
 const SHOWN_MONTHS = 12;
 const day = (key: string) => fromKey(key).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -129,7 +133,7 @@ export default function CopyReportView() {
           </p>
         ) : (
           <>
-            <div className="row2 tiles" style={{ marginTop: 8, marginBottom: 8 }}>
+            <div className="row2 tiles" style={{ marginTop: 18, marginBottom: 8 }}>
               <div>
                 <div className="label">Average month</div>
                 <div className={`tile ${cls(highlights.average)}`}>{pct(highlights.average)}</div>
@@ -141,7 +145,7 @@ export default function CopyReportView() {
                 <small>{monthLabel(highlights.best!.month)}</small>
               </div>
             </div>
-            <BarChart bars={shown.map((m) => ({ label: monthLabel(m.month, false), value: m.pct }))} />
+            <BarChart bars={shown.map((m) => ({ label: monthLabel(m.month, false), value: m.pct }))} showValues format={pct} label="Return on capital by month" />
             <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8, fontSize: 14 }}>
               <thead>
                 <tr style={{ color: "var(--muted)", textAlign: "right" }}>

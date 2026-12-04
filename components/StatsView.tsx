@@ -32,6 +32,7 @@ export default function StatsView() {
 
   const thin = stats.some((s) => s.days > 0 && s.days < ENOUGH_DAYS);
   const bars = stats.map((s) => ({ label: s.short, value: s.days ? s.average : null }));
+  const bestIndex = stats.findIndex((s) => s.name === best.name);
   const weekLabel = (start: string) => formatWeekRange(fromKey(start));
   const pct = (n: number) => `${Math.round(n * 100)}%`;
 
@@ -53,7 +54,7 @@ export default function StatsView() {
 
       <div className="card" style={{ marginBottom: 12 }}>
         <div className="label">Average profit by weekday</div>
-        <BarChart bars={bars} />
+        <BarChart bars={bars} showValues format={money} highlight={bestIndex} label="Average profit by weekday" />
       </div>
 
       <div className="card" style={{ marginBottom: 12, overflowX: "auto" }}>

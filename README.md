@@ -20,7 +20,7 @@ after the broker's commission.
   the percentage of that week's profit, and you can change it. After a losing week none is suggested. Or choose **Closing balance** and type the balance after the commission was taken: Daybook works out the commission from the drop since Friday and shows what percentage of the week it was.
 - **Real profit:** totals are after commission, with a line showing the commission and the trades-only figure.
 - **Analytics:** net profit, best / worst / average day, streak, daily profit and loss bars and a running total.
-- **Stats:** which weekday you trade best on (average, total and win rate for Monday to Friday), your best and worst week,
+- **Insights** (the third tab; its address is still `/statistics`): which weekday you trade best on (average, total and win rate for Monday to Friday), your best and worst week,
   and a "How is my copy trader doing?" section: maximum drawdown, profit factor, average win and loss, winning and losing
   runs, how many weeks and months were profitable, and your return on capital month by month.
 - **Your data:** Settings has the commission percentage and a CSV download of everything you've entered (including the closing balance for days entered that way).
@@ -82,7 +82,7 @@ Supabase (Postgres). The whole design, including the per-user security rules, is
 Supabase project's SQL Editor. Each signed-in user can only see their own rows.
 
 ## Where things are
-- `app/` pages (Calendar, Analytics, Stats, Settings) and global styles
+- `app/` pages (Calendar, Analytics, Insights, Settings) and global styles
 - `components/` screens and shared pieces (`DataProvider` loads your data once and shares it)
 - `lib/` the maths (`dates`, `finance`, `analytics`), money formatting, CSV export and the Supabase data layer
 - `tests/` automated tests for everything in `lib/` that does arithmetic
