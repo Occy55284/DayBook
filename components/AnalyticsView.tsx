@@ -25,7 +25,7 @@ const PAD = { top: 12, right: 8, bottom: 24, left: 8 };
 const PLOT_H = H - PAD.top - PAD.bottom;
 
 // Chart 1: one bar per day (or per month in Year / All). Green = profit, red = loss.
-function BarChart({ bars }: { bars: Bar[] }) {
+export function BarChart({ bars }: { bars: Bar[] }) {
   const values = bars.map((b) => b.value ?? 0);
   const top = Math.max(0, ...values);
   const bottom = Math.min(0, ...values);

@@ -2,6 +2,29 @@
 
 Newest entry first.
 
+## 2026-12-04 — Statistics tab: best trading day and best week
+**Why:** to give Daybook something that makes it stand out: "which weekday do I trade best on?", backed by figures.
+
+**Done**
+- New **Stats** tab (bottom bar, between Analytics and Settings) and page `/statistics`.
+- **Best trading day:** the Monday-to-Friday weekday with the highest *average* profit per day (average, not total,
+  so a weekday you have simply logged more often does not win by count). Shows its average, total, number of days and
+  win rate, plus the weakest weekday.
+- **Average profit by weekday** bar chart (re-uses the Analytics bar chart, which is now exported).
+- **Weekday breakdown** table: days logged, total, average and win rate for each weekday, with a star on the best.
+  A note appears while any weekday has fewer than 8 logged days, because a pattern from a few days is only a hint.
+- **Best week / worst week**: ranked by what you kept after the Sunday commission, shown with their date range.
+- Maths lives in `lib/weekday-stats.ts` (no screen code), screen in `components/StatsView.tsx`.
+- 16 new tests in `tests/weekday-stats.test.ts` (242 in total). Typecheck, tests and `npm run build` pass.
+
+**Notes / decisions**
+- Weekday figures are trading results before commission, because commission is paid once a week (on the Sunday) and
+  does not belong to any single day. Weeks do subtract their commission.
+- A "win" is a day with a profit above zero; a flat day (exactly 0) is not counted as a win here.
+- No database changes. Checked by rendering the screen with sample data; not yet looked at on a phone with real data.
+
+---
+
 ## 2026-11-30 — Blue brand colour
 **Why:** to look different from the app Daybook was modelled on, the brand colour moves from green to blue.
 
