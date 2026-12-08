@@ -11,6 +11,8 @@ const RED = "#ff4d6d";
 const ACCENT = "#3b9eff";
 const MUTED = "#7f97b8";
 const TEXT = "#dbe9ff";
+// Where people can find Daybook (shown on the card). The app is invite-only, so the card says so.
+const SITE = "occy-daybook-app.vercel.app";
 const MONO = '"JetBrains Mono Variable", ui-monospace, "SF Mono", monospace';
 
 // Same colours as the calendar's heat cells (app/terminal.css).
@@ -228,7 +230,9 @@ export function drawShareCard(
   });
 
   // Footer.
-  ctx.fillStyle = "#4a6285";
   ctx.font = `600 22px ${MONO}`;
-  spaced(ctx, "TRACKED WITH DAYBOOK", CARD_W / 2, 1292, 5, "center");
+  ctx.fillStyle = ACCENT;
+  spaced(ctx, SITE, CARD_W / 2 - 119, 1292, 3, "center");
+  ctx.fillStyle = "#4a6285";
+  spaced(ctx, "INVITE ONLY", CARD_W / 2 + 241, 1292, 4, "center");
 }

@@ -12,7 +12,7 @@ Newest entry first.
 - 3 new tests (288 in total). Typecheck, tests and `npm run build` pass; screenshotted at phone size with sample data.
 
 **Notes**
-- Still no web address on the card. Year / All-time cards and a 9:16 story size are not done.
+- The footer of both cards now shows the app address (`SITE` in `lib/share-card-draw.ts`) and "INVITE ONLY", because people need an invite code to join. Year / All-time cards and a 9:16 story size are not done.
 - No data or database changes.
 
 ---
@@ -33,7 +33,6 @@ heat colours, animation or sharing.
 - 7 new tests (285 in total). Typecheck, tests and `npm run build` pass. Screenshotted at phone size with sample data.
 
 **Notes / ideas not done yet**
-- The card has no web address on it (none is set in the project). Add one in `drawShareCard` if wanted.
 - The card is for the Month view only. Week / Year versions, or a "story" (9:16) size, are possible follow-ups.
 - No data or database changes.
 
