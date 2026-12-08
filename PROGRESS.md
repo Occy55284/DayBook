@@ -13,8 +13,8 @@ heat colours, animation or sharing.
   (net result, running-total curve, heat calendar, win rate, green days, best day). **Share** uses the phone's share sheet,
   **Save** downloads a PNG. The maths is in `lib/share-card.ts` (tested), the drawing in `lib/share-card-draw.ts`,
   the button and pop-up in `components/ShareMonthCard.tsx`.
-- **Privacy:** the card always starts with "Hide £ amounts" ticked: it then says GREEN MONTH / RED MONTH and shows only
-  win rate and day counts. Untick to show the £ figures.
+- **Privacy:** the card always starts with "Hide £ amounts" ticked: it then leads with the win rate (big) and shows only
+  green / red / traded day counts (changed from a "GREEN MONTH" headline, which read as too shouty). Untick to show the £ figures.
 - 7 new tests (285 in total). Typecheck, tests and `npm run build` pass. Screenshotted at phone size with sample data.
 
 **Notes / ideas not done yet**

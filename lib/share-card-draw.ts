@@ -95,7 +95,7 @@ export function drawShareCard(
   ctx.fillStyle = MUTED;
   ctx.font = `600 26px ${MONO}`;
   ctx.textAlign = "left";
-  spaced(ctx, "// NET P&L", M, 262, 5);
+  spaced(ctx, hideAmounts ? "// WIN RATE" : "// NET P&L", M, 262, 5);
   ctx.save();
   ctx.fillStyle = tone;
   ctx.shadowColor = tone;
@@ -103,7 +103,7 @@ export function drawShareCard(
   ctx.textAlign = "left";
   let hero: string;
   let size: number;
-  if (hideAmounts) { hero = up ? "GREEN MONTH" : "RED MONTH"; size = 112; }
+  if (hideAmounts) { hero = m.winRate === null ? "-" : `${Math.round(m.winRate)}%`; size = 148; }
   else { hero = signedMoney(m.net); size = hero.length > 10 ? 118 : 148; }
   ctx.font = `800 ${size}px ${MONO}`;
   ctx.fillText(hero, M - 4, 262 + size * 0.95);
@@ -186,11 +186,17 @@ export function drawShareCard(
   });
 
   // Three headline stats.
-  const stats: [string, string, string][] = [
-    ["WIN RATE", m.winRate === null ? "-" : `${Math.round(m.winRate)}%`, TEXT],
-    ["GREEN DAYS", `${m.winDays}/${m.tradedDays}`, GREEN],
-    ["BEST DAY", m.best === null ? "-" : hideAmounts ? "•••••" : signedMoney(m.best.value), m.best && !hideAmounts ? GREEN : TEXT],
-  ];
+  const stats: [string, string, string][] = hideAmounts
+    ? [
+        ["GREEN DAYS", String(m.winDays), GREEN],
+        ["RED DAYS", String(m.lossDays), RED],
+        ["DAYS TRADED", String(m.tradedDays), TEXT],
+      ]
+    : [
+        ["WIN RATE", m.winRate === null ? "-" : `${Math.round(m.winRate)}%`, TEXT],
+        ["GREEN DAYS", `${m.winDays}/${m.tradedDays}`, GREEN],
+        ["BEST DAY", m.best === null ? "-" : signedMoney(m.best.value), m.best ? GREEN : TEXT],
+      ];
   const sw = gw / 3;
   stats.forEach(([label, value, colour], i) => {
     const x = gx + i * sw;
