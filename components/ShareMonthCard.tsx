@@ -1,18 +1,26 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { buildShareCard } from "@/lib/share-card";
+import { buildShareCard, buildWeekShareCard } from "@/lib/share-card";
+import { toKey, weekStart } from "@/lib/dates";
 import { CARD_H, CARD_W, drawShareCard } from "@/lib/share-card-draw";
 import { useData } from "./DataProvider";
 
-// "Share month" button + pop-up. Paints a branded picture of the month (heat calendar, running total,
-// win rate) that can be shared or saved. Amounts can be left off, so it is safe to post.
-export default function ShareMonthCard({ year, month }: { year: number; month: number }) {
+// "Share card" button + pop-up. Paints a branded picture of the month (or the week) with its heat calendar,
+// running total and win rate, that can be shared or saved. Amounts can be left off, so it is safe to post.
+export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week"; anchor: Date }) {
+  const year = anchor.getFullYear();
+  const month = anchor.getMonth();
+  const anchorKey = toKey(anchor);
   const { trades, commissions } = useData();
   const [open, setOpen] = useState(false);
   const [hideAmounts, setHideAmounts] = useState(true);
   const [note, setNote] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
-  const model = useMemo(() => buildShareCard(trades, commissions, year, month), [trades, commissions, year, month]);
+  const model = useMemo(
+    () => (mode === "week" ? buildWeekShareCard(trades, commissions, anchor) : buildShareCard(trades, commissions, year, month)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [trades, commissions, mode, anchorKey, year, month]
+  );
 
   function show() {
     setHideAmounts(true); // always start with amounts hidden: safest for posting. Untick to show them.
@@ -47,7 +55,9 @@ export default function ShareMonthCard({ year, month }: { year: number; month: n
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const fileName = `daybook-${year}-${String(month + 1).padStart(2, "0")}.png`;
+  const fileName = mode === "week"
+    ? `daybook-week-${toKey(weekStart(anchor))}.png`
+    : `daybook-${year}-${String(month + 1).padStart(2, "0")}.png`;
   const toBlob = () => new Promise<Blob | null>((resolve) => canvas.current?.toBlob(resolve, "image/png") ?? resolve(null));
 
   async function share() {
@@ -55,7 +65,7 @@ export default function ShareMonthCard({ year, month }: { year: number; month: n
     if (!blob) return;
     const file = new File([blob], fileName, { type: "image/png" });
     if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: `My ${model.monthLabel} on Daybook` }); } catch { /* closed the share sheet */ }
+      try { await navigator.share({ files: [file], title: `My ${model.label} on Daybook` }); } catch { /* closed the share sheet */ }
     } else {
       await save(blob);
     }
@@ -80,15 +90,15 @@ export default function ShareMonthCard({ year, month }: { year: number; month: n
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 3v12" /><path d="M7 8l5-5 5 5" /><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
         </svg>
-        Share {model.monthLabel.split(" ")[0]} card
+        {mode === "week" ? "Share this week's card" : `Share ${model.label.split(" ")[0]} card`}
       </button>
 
       {open && (
         <div className="modal-bg" onClick={() => setOpen(false)}>
           <div className="modal share-modal" role="dialog" aria-modal="true" aria-labelledby="share-title" onClick={(e) => e.stopPropagation()}>
-            <h2 id="share-title">Share your month</h2>
+            <h2 id="share-title">{mode === "week" ? "Share your week" : "Share your month"}</h2>
             <canvas ref={canvas} width={CARD_W} height={CARD_H} className="share-preview" role="img"
-              aria-label={`Picture of your ${model.monthLabel} results`} />
+              aria-label={`Picture of your ${model.label} results`} />
             <label className="share-toggle">
               <input type="checkbox" checked={hideAmounts} onChange={(e) => setHideAmounts(e.target.checked)} />
               <span>Hide £ amounts (safe to post)</span>

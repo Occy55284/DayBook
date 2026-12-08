@@ -89,7 +89,7 @@ export function drawShareCard(
   spaced(ctx, "DAYBOOK", M + 104, 136, 6);
   ctx.fillStyle = ACCENT;
   ctx.font = `700 30px ${MONO}`;
-  spaced(ctx, m.monthLabel.toUpperCase(), CARD_W - M, 134, 4, "right");
+  spaced(ctx, m.label.toUpperCase(), CARD_W - M, 134, 4, "right");
 
   // Hero: the month's result.
   ctx.fillStyle = MUTED;
@@ -157,9 +157,10 @@ export function drawShareCard(
     ctx.fillText(d, gx + i * (colW + gap) + colW / 2, 752);
   });
   const gridTop = 772, gridH = 340;
-  const rowH = Math.min(64, (gridH - gap * (m.rows.length - 1)) / m.rows.length);
-  m.rows.forEach((week, r) => {
-    week.forEach((cell, c) => {
+  const week = m.kind === "week";
+  const rowH = week ? gridH : Math.min(64, (gridH - gap * (m.rows.length - 1)) / m.rows.length);
+  m.rows.forEach((cells, r) => {
+    cells.forEach((cell, c) => {
       if (!cell) return;
       const x = gx + c * (colW + gap), y = gridTop + r * (rowH + gap);
       roundRect(ctx, x, y, colW, rowH, 8);
@@ -179,9 +180,28 @@ export function drawShareCard(
         ctx.strokeStyle = (win ? WIN_EDGE : LOSS_EDGE)[i]; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = win ? "#c8ffdf" : "#ffd0d8";
       }
-      ctx.font = `700 24px ${MONO}`;
       ctx.textAlign = "left";
-      ctx.fillText(String(cell.day), x + 14, y + rowH / 2 + 8);
+      if (!week) {
+        ctx.font = `700 24px ${MONO}`;
+        ctx.fillText(String(cell.day), x + 14, y + rowH / 2 + 8);
+      } else {
+        // A week card has room: day number on top, then the day's result (or just an arrow when amounts are hidden).
+        ctx.font = `700 30px ${MONO}`;
+        ctx.fillText(String(cell.day), x + 16, y + 44);
+        if (cell.value !== null) {
+          const win = cell.value >= 0;
+          if (hideAmounts) {
+            ctx.font = `700 52px ${MONO}`;
+            ctx.fillText(win ? "▲" : "▼", x + 16, y + rowH - 34);
+          } else {
+            const text = signedMoney(cell.value);
+            let size = 28;
+            ctx.font = `800 ${size}px ${MONO}`;
+            while (ctx.measureText(text).width > colW - 28 && size > 16) { size -= 1; ctx.font = `800 ${size}px ${MONO}`; }
+            ctx.fillText(text, x + 16, y + rowH - 30);
+          }
+        }
+      }
     });
   });
 

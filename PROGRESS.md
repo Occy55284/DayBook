@@ -2,6 +2,21 @@
 
 Newest entry first.
 
+## 2026-12-08 — Share card for a week
+**Done**
+- Analytics, **Week** view now has a "Share this week's card" button, next to the existing month one.
+- The week card uses the same design: one big Monday to Friday row of tall squares (day number, and the day's £ result
+  inside the square, or just a ▲ / ▼ when amounts are hidden), the running-total curve, and the headline stats. The Sunday
+  commission is counted in the net. Saved as `daybook-week-<Monday's date>.png`.
+- `lib/share-card.ts`: `buildWeekShareCard` next to `buildShareCard` (shared builder; the model has `kind` and `label`).
+- 3 new tests (288 in total). Typecheck, tests and `npm run build` pass; screenshotted at phone size with sample data.
+
+**Notes**
+- Still no web address on the card. Year / All-time cards and a 9:16 story size are not done.
+- No data or database changes.
+
+---
+
 ## 2026-12-08 — Stand-out visuals: animated running total + shareable month card
 **Why:** to make Daybook look clearly different from PnL Ledger, which is a plain list of flat cards with no charts,
 heat colours, animation or sharing.

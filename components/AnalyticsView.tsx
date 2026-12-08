@@ -254,7 +254,7 @@ export default function AnalyticsView() {
 
       {mode === "month" && <TargetCard net={realNet} year={year} month={month} />}
 
-      {mode === "month" && <ShareMonthCard year={year} month={month} />}
+      {(mode === "month" || mode === "week") && <ShareMonthCard mode={mode} anchor={anchor} />}
 
       <CapitalCard />
 
