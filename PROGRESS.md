@@ -2,6 +2,28 @@
 
 Newest entry first.
 
+## 2026-12-08 — Stand-out visuals: animated running total + shareable month card
+**Why:** to make Daybook look clearly different from PnL Ledger, which is a plain list of flat cards with no charts,
+heat colours, animation or sharing.
+
+**Done**
+- **Animated running total** (Analytics): the line draws itself left to right with a soft glow, the area under it fades in,
+  and a pulsing dot marks the latest day. Both running-total charts. Switched off for people who ask their device for less motion.
+- **Share card** (Analytics, Month view): a "Share <Month> card" button opens a pop-up with a 1080x1350 picture of the month
+  (net result, running-total curve, heat calendar, win rate, green days, best day). **Share** uses the phone's share sheet,
+  **Save** downloads a PNG. The maths is in `lib/share-card.ts` (tested), the drawing in `lib/share-card-draw.ts`,
+  the button and pop-up in `components/ShareMonthCard.tsx`.
+- **Privacy:** the card always starts with "Hide £ amounts" ticked: it then says GREEN MONTH / RED MONTH and shows only
+  win rate and day counts. Untick to show the £ figures.
+- 7 new tests (285 in total). Typecheck, tests and `npm run build` pass. Screenshotted at phone size with sample data.
+
+**Notes / ideas not done yet**
+- The card has no web address on it (none is set in the project). Add one in `drawShareCard` if wanted.
+- The card is for the Month view only. Week / Year versions, or a "story" (9:16) size, are possible follow-ups.
+- No data or database changes.
+
+---
+
 ## 2026-12-04 — UI polish: chart numbers, month names, "Stats" renamed "Insights"
 **Why:** a look at the app on a phone-sized screen (with sample data) showed the charts had no numbers, "Analytics" and
 "Stats" sounded like the same thing, and September was spelt "Sept" next to three-letter months.

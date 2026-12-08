@@ -14,6 +14,7 @@ import { useFmt } from "./Privacy";
 import CapitalCard from "./CapitalCard";
 import LotCard from "./LotCard";
 import TargetCard from "./TargetCard";
+import ShareMonthCard from "./ShareMonthCard";
 
 const cls = (n: number) => (n > 0 ? "pos" : n < 0 ? "neg" : "");
 const shortDate = (key: string) =>
@@ -91,6 +92,16 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
   );
 }
 
+// The pulsing dot at the end of a running-total line ("you are here"). The ring is pure decoration.
+function LiveDot({ cx, cy, colour }: { cx: number; cy: number; colour: string }) {
+  return (
+    <g style={{ color: colour }}>
+      <circle className="eq-ring" cx={cx} cy={cy} r="4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <circle className="eq-dot" cx={cx} cy={cy} r="4.5" fill="currentColor" />
+    </g>
+  );
+}
+
 // Chart 2: running total. Goes up when you profit, down when you lose.
 function EquityChart({ points }: { points: { key: string; value: number }[] }) {
   if (points.length < 2) {
@@ -108,7 +119,7 @@ function EquityChart({ points }: { points: { key: string; value: number }[] }) {
   const area = `${line} L${x(points.length - 1).toFixed(1)},${y(0).toFixed(1)} L${x(0).toFixed(1)},${y(0).toFixed(1)} Z`;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Running total" className="chart">
+    <svg key={`${points.length}-${last.key}-${last.value}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Running total" className="chart">
       <defs>
         <linearGradient id="eqfade" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={colour} stopOpacity="0.28" />
@@ -116,9 +127,9 @@ function EquityChart({ points }: { points: { key: string; value: number }[] }) {
         </linearGradient>
       </defs>
       <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="#2a3441" strokeWidth="1" strokeDasharray="4 4" />
-      <path d={area} fill="url(#eqfade)" />
-      <path d={line} fill="none" stroke={colour} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(points.length - 1)} cy={y(last.value)} r="4" fill={colour} />
+      <path className="eq-area" d={area} fill="url(#eqfade)" />
+      <path className="eq-line" pathLength={1} style={{ color: colour }} d={line} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <LiveDot cx={x(points.length - 1)} cy={y(last.value)} colour={colour} />
       <text x={PAD.left} y={H - 6} fontSize="11" fill="var(--muted)">{shortDate(points[0].key)}</text>
       <text x={W - PAD.right} y={H - 6} textAnchor="end" fontSize="11" fill="var(--muted)">{shortDate(last.key)}</text>
     </svg>
@@ -149,7 +160,7 @@ export function TargetEquityChart({ points, target, year, month }: {
   const dayLabel = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Running total against the pace needed for your monthly target" className="chart">
+    <svg key={`${pts.length}-${last.x}-${last.y}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Running total against the pace needed for your monthly target" className="chart">
       <defs>
         <linearGradient id="eqfade2" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={colour} stopOpacity="0.28" />
@@ -157,12 +168,12 @@ export function TargetEquityChart({ points, target, year, month }: {
         </linearGradient>
       </defs>
       <line x1={x(0)} x2={x(1)} y1={y(0)} y2={y(0)} stroke="#2a3441" strokeWidth="1" strokeDasharray="4 4" />
-      <path d={area} fill="url(#eqfade2)" />
+      <path className="eq-area" d={area} fill="url(#eqfade2)" />
       <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(target)} stroke="#fbbf24" strokeWidth="1.8" strokeDasharray="5 4" strokeOpacity="0.9" />
       <circle cx={x(1)} cy={y(target)} r="3.5" fill="#fbbf24" />
       <text x={x(1)} y={y(target) - 8} textAnchor="end" fontSize="11" fontWeight="700" fill="#fbbf24">Target {moneyCompact(target)}</text>
-      <path d={line} fill="none" stroke={colour} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(last.x)} cy={y(last.y)} r="4" fill={colour} />
+      <path className="eq-line" pathLength={1} style={{ color: colour }} d={line} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <LiveDot cx={x(last.x)} cy={y(last.y)} colour={colour} />
       <text x={PAD.left} y={H - 6} fontSize="11" fill="var(--muted)">{dayLabel(first)}</text>
       <text x={W - PAD.right} y={H - 6} textAnchor="end" fontSize="11" fill="var(--muted)">{dayLabel(end)}</text>
     </svg>
@@ -242,6 +253,8 @@ export default function AnalyticsView() {
       </div>
 
       {mode === "month" && <TargetCard net={realNet} year={year} month={month} />}
+
+      {mode === "month" && <ShareMonthCard year={year} month={month} />}
 
       <CapitalCard />
 

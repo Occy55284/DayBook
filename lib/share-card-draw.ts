@@ -1,0 +1,208 @@
+import { money } from "./format";
+import type { ShareCardModel } from "./share-card";
+
+// Paints the shareable month card onto a canvas (a 1080 x 1350 picture, the 4:5 shape social apps like).
+// Browser only. `hideAmounts` leaves every £ figure off the card: it shows only wins, losses and percentages.
+export const CARD_W = 1080;
+export const CARD_H = 1350;
+
+const GREEN = "#3dff8b";
+const RED = "#ff4d6d";
+const ACCENT = "#3b9eff";
+const MUTED = "#7f97b8";
+const TEXT = "#dbe9ff";
+const MONO = '"JetBrains Mono Variable", ui-monospace, "SF Mono", monospace';
+
+// Same colours as the calendar's heat cells (app/terminal.css).
+const WIN_FILL = ["#0b2417", "#0e3a22", "#12582f", "#1a8a47"];
+const WIN_EDGE = ["#145a31", "#1c8a49", "#25b45f", GREEN];
+const LOSS_FILL = ["#2a0f16", "#44151f", "#66202e", "#8a2a3d"];
+const LOSS_EDGE = ["#55202c", "#7a2c3d", "#a63a50", RED];
+
+const signedMoney = (n: number) => `${n >= 0 ? "+" : "-"}${money(Math.abs(n))}`;
+
+function spaced(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, gap: number, align: "left" | "right" | "center" = "left") {
+  // Canvas has no letter-spacing everywhere, so place each letter ourselves.
+  const widths = [...text].map((c) => ctx.measureText(c).width + gap);
+  const total = widths.reduce((a, b) => a + b, 0) - gap;
+  let cx = align === "left" ? x : align === "right" ? x - total : x - total / 2;
+  const prev = ctx.textAlign;
+  ctx.textAlign = "left";
+  [...text].forEach((c, i) => { ctx.fillText(c, cx, y); cx += widths[i]; });
+  ctx.textAlign = prev;
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+export function drawShareCard(
+  ctx: CanvasRenderingContext2D,
+  m: ShareCardModel,
+  opts: { hideAmounts: boolean; logo: CanvasImageSource | null }
+) {
+  const { hideAmounts, logo } = opts;
+  const up = m.net >= 0;
+  const tone = up ? GREEN : RED;
+  const M = 72; // side margin
+
+  // Background: dark, faint blue grid paper, a soft glow at the top.
+  ctx.fillStyle = "#03060d";
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.strokeStyle = "rgba(59,158,255,0.05)";
+  ctx.lineWidth = 1;
+  for (let p = 0; p <= CARD_W; p += 40) { ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, CARD_H); ctx.stroke(); }
+  for (let p = 0; p <= CARD_H; p += 40) { ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(CARD_W, p); ctx.stroke(); }
+  const glow = ctx.createRadialGradient(CARD_W / 2, 0, 0, CARD_W / 2, 0, 820);
+  glow.addColorStop(0, "rgba(59,158,255,0.22)");
+  glow.addColorStop(1, "rgba(59,158,255,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  const tint = ctx.createRadialGradient(CARD_W / 2, 470, 0, CARD_W / 2, 470, 520);
+  tint.addColorStop(0, up ? "rgba(61,255,139,0.10)" : "rgba(255,77,109,0.10)");
+  tint.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = tint;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+
+  // Frame with bright corner brackets.
+  ctx.strokeStyle = "#16294b";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(28, 28, CARD_W - 56, CARD_H - 56);
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 6;
+  const L = 44;
+  for (const [cx, cy, dx, dy] of [[28, 28, 1, 1], [CARD_W - 28, 28, -1, 1], [28, CARD_H - 28, 1, -1], [CARD_W - 28, CARD_H - 28, -1, -1]] as const) {
+    ctx.beginPath(); ctx.moveTo(cx + dx * L, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * L); ctx.stroke();
+  }
+
+  // Header: logo + name on the left, the month on the right.
+  if (logo) ctx.drawImage(logo, M, 80, 84, 84);
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#fff";
+  ctx.font = `800 40px ${MONO}`;
+  spaced(ctx, "DAYBOOK", M + 104, 136, 6);
+  ctx.fillStyle = ACCENT;
+  ctx.font = `700 30px ${MONO}`;
+  spaced(ctx, m.monthLabel.toUpperCase(), CARD_W - M, 134, 4, "right");
+
+  // Hero: the month's result.
+  ctx.fillStyle = MUTED;
+  ctx.font = `600 26px ${MONO}`;
+  ctx.textAlign = "left";
+  spaced(ctx, "// NET P&L", M, 262, 5);
+  ctx.save();
+  ctx.fillStyle = tone;
+  ctx.shadowColor = tone;
+  ctx.shadowBlur = 50;
+  ctx.textAlign = "left";
+  let hero: string;
+  let size: number;
+  if (hideAmounts) { hero = up ? "GREEN MONTH" : "RED MONTH"; size = 112; }
+  else { hero = signedMoney(m.net); size = hero.length > 10 ? 118 : 148; }
+  ctx.font = `800 ${size}px ${MONO}`;
+  ctx.fillText(hero, M - 4, 262 + size * 0.95);
+  ctx.restore();
+  ctx.fillStyle = MUTED;
+  ctx.font = `500 28px ${MONO}`;
+  ctx.fillText(
+    hideAmounts ? `${m.winDays} of ${m.tradedDays} trading days in profit` : "after commission",
+    M, 262 + size * 0.95 + 54
+  );
+
+  // Running-total curve.
+  const cy0 = 520, cy1 = 700, cx0 = M, cx1 = CARD_W - M;
+  if (m.curve.length >= 2) {
+    const top = Math.max(0, ...m.curve), bottom = Math.min(0, ...m.curve), span = top - bottom || 1;
+    const px = (i: number) => cx0 + (i / (m.curve.length - 1)) * (cx1 - cx0);
+    const py = (v: number) => cy0 + ((top - v) / span) * (cy1 - cy0);
+    ctx.save();
+    ctx.setLineDash([10, 10]);
+    ctx.strokeStyle = "#2a3441";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx0, py(0)); ctx.lineTo(cx1, py(0)); ctx.stroke();
+    ctx.restore();
+    const trace = () => {
+      ctx.beginPath();
+      m.curve.forEach((v, i) => (i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v))));
+    };
+    trace();
+    ctx.lineTo(px(m.curve.length - 1), py(0)); ctx.lineTo(px(0), py(0)); ctx.closePath();
+    const fade = ctx.createLinearGradient(0, cy0, 0, cy1);
+    fade.addColorStop(0, up ? "rgba(61,255,139,0.30)" : "rgba(255,77,109,0.30)");
+    fade.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = fade;
+    ctx.fill();
+    ctx.save();
+    trace();
+    ctx.strokeStyle = tone; ctx.lineWidth = 6; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.shadowColor = tone; ctx.shadowBlur = 24;
+    ctx.stroke();
+    ctx.fillStyle = tone;
+    ctx.beginPath(); ctx.arc(px(m.curve.length - 1), py(m.curve[m.curve.length - 1]), 11, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Calendar heat map, Monday to Friday.
+  const gx = M, gw = CARD_W - 2 * M, gap = 12, colW = (gw - gap * 4) / 5;
+  ctx.fillStyle = MUTED;
+  ctx.font = `600 22px ${MONO}`;
+  ["MON", "TUE", "WED", "THU", "FRI"].forEach((d, i) => {
+    ctx.textAlign = "center";
+    ctx.fillText(d, gx + i * (colW + gap) + colW / 2, 752);
+  });
+  const gridTop = 772, gridH = 340;
+  const rowH = Math.min(64, (gridH - gap * (m.rows.length - 1)) / m.rows.length);
+  m.rows.forEach((week, r) => {
+    week.forEach((cell, c) => {
+      if (!cell) return;
+      const x = gx + c * (colW + gap), y = gridTop + r * (rowH + gap);
+      roundRect(ctx, x, y, colW, rowH, 8);
+      if (cell.value === null || cell.level === null) {
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = "#16294b"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = "#33496e";
+      } else {
+        const i = cell.level - 1, win = cell.value >= 0;
+        ctx.save();
+        ctx.fillStyle = (win ? WIN_FILL : LOSS_FILL)[i];
+        if (cell.level >= 3) { ctx.shadowColor = win ? GREEN : RED; ctx.shadowBlur = cell.level === 4 ? 22 : 12; }
+        ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = (win ? WIN_EDGE : LOSS_EDGE)[i]; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = win ? "#c8ffdf" : "#ffd0d8";
+      }
+      ctx.font = `700 24px ${MONO}`;
+      ctx.textAlign = "left";
+      ctx.fillText(String(cell.day), x + 14, y + rowH / 2 + 8);
+    });
+  });
+
+  // Three headline stats.
+  const stats: [string, string, string][] = [
+    ["WIN RATE", m.winRate === null ? "-" : `${Math.round(m.winRate)}%`, TEXT],
+    ["GREEN DAYS", `${m.winDays}/${m.tradedDays}`, GREEN],
+    ["BEST DAY", m.best === null ? "-" : hideAmounts ? "•••••" : signedMoney(m.best.value), m.best && !hideAmounts ? GREEN : TEXT],
+  ];
+  const sw = gw / 3;
+  stats.forEach(([label, value, colour], i) => {
+    const x = gx + i * sw;
+    ctx.textAlign = "left";
+    ctx.fillStyle = MUTED; ctx.font = `600 22px ${MONO}`;
+    spaced(ctx, label, x, 1170, 3);
+    ctx.fillStyle = colour; ctx.font = `800 ${value.length > 8 ? 36 : 46}px ${MONO}`;
+    ctx.fillText(value, x, 1226);
+  });
+
+  // Footer.
+  ctx.fillStyle = "#4a6285";
+  ctx.font = `600 22px ${MONO}`;
+  spaced(ctx, "TRACKED WITH DAYBOOK", CARD_W / 2, 1292, 5, "center");
+}
