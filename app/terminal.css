@@ -155,3 +155,25 @@ body {
 .account-val.neg { color: var(--red); text-shadow: 0 0 18px rgba(255, 77, 109, .4); }
 .account-prompt { display: block; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; border-left-color: #16294b; background: #060b17; }
 .account-prompt:hover, .account-prompt:focus-visible { color: var(--accent); border-left-color: var(--accent); }
+
+/* Running-total chart: the line draws itself, the area fades in, then the end dot pulses ("you are here"). */
+.eq-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: eq-draw 1.3s cubic-bezier(.4, 0, .2, 1) forwards; filter: drop-shadow(0 0 5px currentColor); }
+.eq-area { opacity: 0; animation: eq-fade .9s ease-out .5s forwards; }
+.eq-dot { opacity: 0; transform-box: fill-box; transform-origin: center; animation: eq-pop .35s ease-out 1.2s forwards; filter: drop-shadow(0 0 6px currentColor); }
+.eq-ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: eq-pulse 2s ease-out 1.5s infinite; }
+@keyframes eq-draw { to { stroke-dashoffset: 0; } }
+@keyframes eq-fade { to { opacity: 1; } }
+@keyframes eq-pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+@keyframes eq-pulse { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(3.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .eq-line { animation: none; stroke-dashoffset: 0; }
+  .eq-area, .eq-dot { animation: none; opacity: 1; }
+  .eq-ring { animation: none; opacity: 0; }
+}
+
+/* Share-your-month card: the button on Analytics and its pop-up. */
+.share-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 0 0 12px; padding: 13px; border-radius: 4px; border: 1px solid var(--accent); background: rgba(var(--accent-rgb), .08); color: var(--accent); font: inherit; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; box-shadow: 0 0 18px rgba(var(--accent-rgb), .18); }
+.share-modal { max-height: 94dvh; overflow-y: auto; }
+.share-preview { display: block; width: 100%; max-width: 330px; height: auto; margin: 0 auto 12px; border-radius: 4px; box-shadow: 0 0 30px rgba(var(--accent-rgb), .25); }
+.share-toggle { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; padding: 4px 0; }
+.share-toggle input { width: 22px; height: 22px; flex: none; accent-color: var(--accent); }
