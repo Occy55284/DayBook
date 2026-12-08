@@ -2,6 +2,23 @@
 
 Newest entry first.
 
+## 2026-12-08 — Fix: Save and Share on the share cards did nothing
+**Why:** testing in a browser showed the Save and Share buttons did nothing. `canvas.toBlob` returns nothing (it answers
+through a callback), so `canvas.toBlob(resolve) ?? resolve(null)` resolved with "no picture" straight away.
+
+**Done**
+- `components/ShareMonthCard.tsx`: `toBlob` now waits for the callback. If the picture ever cannot be made, the pop-up says so
+  instead of failing silently.
+- Checked in a real browser (sample data) for both the month and week card: Save downloads a real 1080x1350 PNG and shows
+  "Saved"; Share hands one PNG file to the phone's share sheet (faked in the test); cancelling the share sheet is harmless;
+  where sharing is not supported, Share falls back to downloading.
+
+**Notes**
+- This is only checked with a scripted browser and a pretend share sheet. It has not been tried on a real phone's share sheet.
+- There is no automated test for it yet (the repo's tests do not run a browser).
+
+---
+
 ## 2026-12-08 — Share card for a week
 **Done**
 - Analytics, **Week** view now has a "Share this week's card" button, next to the existing month one.

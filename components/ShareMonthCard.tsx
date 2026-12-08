@@ -58,11 +58,18 @@ export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week
   const fileName = mode === "week"
     ? `daybook-week-${toKey(weekStart(anchor))}.png`
     : `daybook-${year}-${String(month + 1).padStart(2, "0")}.png`;
-  const toBlob = () => new Promise<Blob | null>((resolve) => canvas.current?.toBlob(resolve, "image/png") ?? resolve(null));
+  // toBlob gives its answer to a callback (it returns nothing itself), so wait for the callback.
+  const toBlob = () =>
+    new Promise<Blob | null>((resolve) => {
+      const el = canvas.current;
+      if (!el) return resolve(null);
+      el.toBlob(resolve, "image/png");
+    });
+  const FAILED = "Sorry, the picture could not be made. Please try again.";
 
   async function share() {
     const blob = await toBlob();
-    if (!blob) return;
+    if (!blob) return setNote(FAILED);
     const file = new File([blob], fileName, { type: "image/png" });
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file], title: `My ${model.label} on Daybook` }); } catch { /* closed the share sheet */ }
@@ -73,7 +80,7 @@ export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week
 
   async function save(given?: Blob) {
     const blob = given ?? (await toBlob());
-    if (!blob) return;
+    if (!blob) return setNote(FAILED);
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = fileName;
