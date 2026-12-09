@@ -444,6 +444,11 @@ export default function CalendarView() {
                         {lot !== undefined && (
                           <em className="lot"><span className="sr-only">lot </span>{lotText(lot)}</em>
                         )}
+                        {v !== undefined && !privacy.hidden && heatMax > 0 && (
+                          <span className="cell-bar" aria-hidden="true">
+                            <i style={{ width: `${Math.max(8, Math.round((Math.abs(v) / heatMax) * 100))}%` }} />
+                          </span>
+                        )}
                       </button>
                     );
                   })}
