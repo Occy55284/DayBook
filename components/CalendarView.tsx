@@ -5,8 +5,8 @@ import {
   monthGrid, monthName, toKey, weekDays, weekStart,
 } from "@/lib/dates";
 import { lastLotBefore, lotText, suggestedCommission, weekNetBeforeSunday } from "@/lib/finance";
-import { accountBalance } from "@/lib/capital";
-import { commissionPreview, dayPreview } from "@/lib/balance";
+import { accountBalance, pctText } from "@/lib/capital";
+import { balanceBefore, capitalOn, commissionPreview, dayPreview } from "@/lib/balance";
 import { lotStep } from "@/lib/lots";
 import { heatLevel, maxAbsOf } from "@/lib/heat";
 import Money from "./Money";
@@ -322,10 +322,14 @@ export default function CalendarView() {
             const k = toKey(d);
             const v = trades[k];
             const lot = lots[k];
+            // Right-hand meter: how big the day was next to the biggest day this week, and as a % of the account.
+            const barPct = v === undefined || !(heatMax > 0) ? 0 : Math.max(6, Math.round((Math.abs(v) / heatMax) * 100));
+            const base = capital.length === 0 ? 0 : balanceBefore(capital, trades, commissions, k) + capitalOn(capital, k);
+            const dayPct = v !== undefined && base > 0 ? (v / base) * 100 : null;
             return (
               <button
                 key={k}
-                className={`weekrow ${heatClass(v)} ${k === todayKey ? "today" : ""}`}
+                className={`weekrow day ${heatClass(v)} ${k === todayKey ? "today" : ""}`}
                 onClick={() => open(k)}
               >
                 <div className="d">{d.getDate()}<small>{TRADING_DAYS[i]}</small></div>
@@ -339,6 +343,14 @@ export default function CalendarView() {
                     money(v)
                   )}
                   {lot !== undefined && <small>Lot {lotText(lot)}</small>}
+                </div>
+                <div className="meter" aria-hidden="true">
+                  {v !== undefined && !privacy.hidden && (
+                    <>
+                      {dayPct !== null && <span className={`pct ${cls(v)}`}>{pctText(dayPct)}</span>}
+                      <span className="bar"><i className={v >= 0 ? "win" : "loss"} style={{ width: `${barPct}%` }} /></span>
+                    </>
+                  )}
                 </div>
                 <span className="arrow" aria-hidden="true">{v === undefined ? "＋" : "↗"}</span>
               </button>
