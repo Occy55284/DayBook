@@ -8,6 +8,7 @@ import { lastLotBefore, lotText, suggestedCommission, weekNetBeforeSunday } from
 import { accountBalance, pctText } from "@/lib/capital";
 import { balanceBefore, capitalOn, commissionPreview, dayPreview } from "@/lib/balance";
 import { lotStep } from "@/lib/lots";
+import { STREAK_MIN, commissionShare, weekSummary, winStreakAt } from "@/lib/week";
 import { heatLevel, maxAbsOf } from "@/lib/heat";
 import Money from "./Money";
 import { useFmt, usePrivacy } from "./Privacy";
@@ -256,6 +257,8 @@ export default function CalendarView() {
     : mode === "year" ? String(year) : "All time";
 
   const weekComm = commissions[sundayKey];
+  const summary = weekSummary(trades, weekDays(monday).map(toKey));
+  const commPct = weekComm === undefined ? null : commissionShare(weekComm, weekNetBeforeSunday(trades, sundayKey));
   const weekBubbles: BubbleItem[] = [
     ...weekDays(monday).map((d) => ({ key: toKey(d), value: trades[toKey(d)] ?? null, kind: "day" as const })),
     { key: sundayKey, value: weekComm ?? null, kind: "commission" as const },
@@ -318,6 +321,15 @@ export default function CalendarView() {
 
       {mode === "week" && weekView === "list" && (
         <>
+          {(summary.wins > 0 || summary.losses > 0) && (
+            <div className="week-summary">
+              <span className="ws-count">
+                <b className="pos">{summary.wins}</b> {summary.wins === 1 ? "win" : "wins"} · <b className="neg">{summary.losses}</b> {summary.losses === 1 ? "loss" : "losses"}
+              </span>
+              {summary.best && <span className="ws-day">Best <b className="pos">{TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.best!.key)]} {money(summary.best.value)}</b></span>}
+              {summary.worst && <span className="ws-day">Worst <b className="neg">{TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.worst!.key)]} {money(summary.worst.value)}</b></span>}
+            </div>
+          )}
           {weekDays(monday).map((d, i) => {
             const k = toKey(d);
             const v = trades[k];
@@ -326,6 +338,7 @@ export default function CalendarView() {
             const barPct = v === undefined || !(heatMax > 0) ? 0 : Math.max(6, Math.round((Math.abs(v) / heatMax) * 100));
             const base = capital.length === 0 ? 0 : balanceBefore(capital, trades, commissions, k) + capitalOn(capital, k);
             const dayPct = v !== undefined && base > 0 ? (v / base) * 100 : null;
+            const streak = winStreakAt(trades, k);
             return (
               <button
                 key={k}
@@ -343,6 +356,7 @@ export default function CalendarView() {
                     money(v)
                   )}
                   {lot !== undefined && <small>Lot {lotText(lot)}</small>}
+                  {streak >= STREAK_MIN && <small className="streak">🔥 {streak} wins in a row</small>}
                 </div>
                 <div className="meter" aria-hidden="true">
                   {v !== undefined && !privacy.hidden && (
@@ -364,6 +378,14 @@ export default function CalendarView() {
             <div className="v">
               {weekComm === undefined ? <span className="muted">Commission</span> : <span className="commtext">−{money(weekComm)}</span>}
               <small>{weekComm === undefined ? "Paid on Sunday for this week" : "Commission paid"}</small>
+            </div>
+            <div className="meter" aria-hidden="true">
+              {commPct !== null && !privacy.hidden && (
+                <>
+                  <span className="pct comm">{commPct.toLocaleString("en-GB", { maximumFractionDigits: 1 })}% of profit</span>
+                  <span className="bar"><i className="comm" style={{ width: `${Math.max(6, Math.min(100, Math.round(commPct)))}%` }} /></span>
+                </>
+              )}
             </div>
             <span className="arrow" aria-hidden="true">{weekComm === undefined ? "＋" : "↗"}</span>
           </button>
