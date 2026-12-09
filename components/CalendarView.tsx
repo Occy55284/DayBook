@@ -8,6 +8,8 @@ import { lastLotBefore, lotText, suggestedCommission, weekNetBeforeSunday } from
 import { accountBalance, pctText } from "@/lib/capital";
 import { balanceBefore, capitalOn, commissionPreview, dayPreview } from "@/lib/balance";
 import { lotStep } from "@/lib/lots";
+import { PREVIOUS_LABEL, periodNet, previousAnchor, runningSeries } from "@/lib/period";
+import Sparkline from "./Sparkline";
 import { STREAK_MIN, commissionShare, weekSummary, winStreakAt } from "@/lib/week";
 import { heatLevel, maxAbsOf } from "@/lib/heat";
 import Money from "./Money";
@@ -251,6 +253,12 @@ export default function CalendarView() {
   if (failed) return (<><h1 className="sr-only">Calendar</h1><LoadError message={error} onRetry={reload} /></>);
   if (!ready) return (<><h1 className="sr-only">Calendar</h1><Skeleton /></>);
 
+  // How this period compares with the one before it (not for All time), and its running total for the little chart.
+  const prevAnchor = previousAnchor(mode, anchor);
+  const prev = prevAnchor ? periodNet(trades, commissions, mode, prevAnchor) : null;
+  const vsLast = prev && prev.entries > 0 ? { delta: Math.round((total - prev.net) * 100) / 100 } : null;
+  const series = runningSeries(trades, commissions, mode, anchor);
+
   const heading =
     mode === "week" ? formatWeekRange(monday)
     : mode === "month" ? `${monthName(month)} ${year}`
@@ -291,11 +299,23 @@ export default function CalendarView() {
 
       {error && <p className="neg" role="alert">{error}</p>}
       <div className="card" style={{ marginBottom: 16 }}>
-        <div className="label">Total P&amp;L</div>
-        <div className={`big ${cls(total || undefined) || ""}`}><Money value={total} /></div>
-        {commTotal > 0 && (
-          <span className="stat-sub">After {money(commTotal)} commission (trades {money(tradesTotal)})</span>
-        )}
+        <div className="total-row">
+          <div className="total-main">
+            <div className="label">Total P&amp;L</div>
+            <div className={`big ${cls(total || undefined) || ""}`}><Money value={total} /></div>
+            {commTotal > 0 && (
+              <span className="stat-sub">After {money(commTotal)} commission (trades {money(tradesTotal)})</span>
+            )}
+            {vsLast && (
+              <span className={`stat-sub vs ${vsLast.delta > 0 ? "pos" : vsLast.delta < 0 ? "neg" : ""}`}>
+                {vsLast.delta === 0
+                  ? `Same as ${PREVIOUS_LABEL[mode]}`
+                  : `${vsLast.delta > 0 ? "▲" : "▼"} ${money(Math.abs(vsLast.delta))} ${vsLast.delta > 0 ? "up" : "down"} on ${PREVIOUS_LABEL[mode]}`}
+              </span>
+            )}
+          </div>
+          {series && !privacy.hidden && <Sparkline points={series} />}
+        </div>
       </div>
 
       {mode === "month" && <TargetCard net={total} year={year} month={month} />}
