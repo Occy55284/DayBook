@@ -209,3 +209,17 @@ body {
 .cell.win .cell-bar i { background: var(--green); box-shadow: 0 0 8px rgba(61,255,139,.8); }
 .cell.loss .cell-bar i { background: var(--red); box-shadow: 0 0 8px rgba(255,77,109,.8); }
 .cell:has(.cell-bar) { padding-bottom: 12px; gap: 4px; }
+
+/* Total P&L card: running-total line on the right, comparison with the last period underneath */
+.total-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.total-main { min-width: 0; }
+.total-row .spark { flex: 1; min-width: 70px; max-width: 46%; height: 64px; align-self: flex-end; overflow: visible; }
+.spark .line { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.spark .area { stroke: none; opacity: .16; }
+.spark .zero { stroke: rgba(150,170,210,.45); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.spark.up .line { stroke: var(--green); filter: drop-shadow(0 0 4px rgba(61,255,139,.7)); }
+.spark.up .area { fill: var(--green); }
+.spark.down .line { stroke: var(--red); filter: drop-shadow(0 0 4px rgba(255,77,109,.7)); }
+.spark.down .area { fill: var(--red); }
+.stat-sub.vs.pos { color: var(--green); }
+.stat-sub.vs.neg { color: var(--red); }
