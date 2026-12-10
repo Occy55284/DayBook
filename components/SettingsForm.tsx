@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { buildCsv, exportFilename } from "@/lib/export";
+import { currencySymbol } from "@/lib/format";
+import type { Currency } from "@/lib/format";
+import { useCurrencySymbol } from "./Privacy";
 import { useData } from "./DataProvider";
 import { LoadError, Skeleton } from "./LoadState";
 
@@ -13,6 +16,9 @@ export default function SettingsForm() {
   const [target, setTarget] = useState("");
   const [targetStatus, setTargetStatus] = useState<string | null>(null);
   const [targetBusy, setTargetBusy] = useState(false);
+  const [currencyStatus, setCurrencyStatus] = useState<string | null>(null);
+  const [currencyBusy, setCurrencyBusy] = useState(false);
+  const symbol = useCurrencySymbol();
 
   // Once your saved setting has loaded, show it in the box.
   useEffect(() => {
@@ -36,6 +42,16 @@ export default function SettingsForm() {
     const err = await saveSettings({ ...settings, commissionPct: n });
     setStatus(err ? `Couldn't save: ${err}` : "Saved");
     setBusy(false);
+  }
+
+  // The £ / € switch saves straight away. It only changes the symbol shown; no amount is ever converted.
+  async function chooseCurrency(currency: Currency) {
+    if (currency === settings.currency || currencyBusy) return;
+    setCurrencyBusy(true);
+    setCurrencyStatus(null);
+    const err = await saveSettings({ ...settings, currency });
+    setCurrencyStatus(err ? `Couldn't save: ${err}` : "Saved");
+    setCurrencyBusy(false);
   }
 
   // The target box: empty means "no target". Otherwise a number above 0.
@@ -69,7 +85,31 @@ export default function SettingsForm() {
   return (
     <>
       <div className="card" style={{ marginBottom: 16 }}>
-        <label className="label" htmlFor="monthly-target">Monthly profit target (£)</label>
+        <div className="label" id="currency-label">Currency</div>
+        <p className="amount-hint muted" style={{ marginTop: 6 }}>
+          Choose the symbol Daybook shows next to your amounts. It only changes the symbol: your numbers are not converted,
+          so type them in the same currency as your trading account.
+        </p>
+        <div className="seg" role="radiogroup" aria-labelledby="currency-label" style={{ marginTop: 12 }}>
+          {(["GBP", "EUR"] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={settings.currency === c}
+              className={settings.currency === c ? "on" : ""}
+              disabled={currencyBusy}
+              onClick={() => chooseCurrency(c)}
+            >
+              {currencySymbol(c)} {c === "GBP" ? "Pounds" : "Euros"}
+            </button>
+          ))}
+        </div>
+        {currencyStatus && <p className={`amount-hint ${currencyStatus === "Saved" ? "pos" : "neg"}`} role="status">{currencyStatus}</p>}
+      </div>
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <label className="label" htmlFor="monthly-target">Monthly profit target ({symbol})</label>
         <p className="amount-hint muted" style={{ marginTop: 6 }}>
           Your goal for each calendar month, after commission. The Calendar&apos;s Month view then shows your progress and
           a countdown in trading days (Monday to Friday). Leave empty for no target.

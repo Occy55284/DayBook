@@ -39,7 +39,8 @@ create table public.pnl_settings (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   account text not null default 'Main Account',
   commission_pct numeric not null default 30 check (commission_pct >= 0 and commission_pct <= 100),
-  monthly_target numeric check (monthly_target is null or monthly_target > 0), -- profit goal per calendar month (pounds); empty = no target
+  monthly_target numeric check (monthly_target is null or monthly_target > 0), -- profit goal per calendar month (in your currency); empty = no target
+  currency text not null default 'GBP' check (currency in ('GBP', 'EUR')), -- which symbol to show (£ or €); amounts are never converted
   updated_at timestamptz not null default now(),
   unique (user_id, account)
 );
@@ -190,3 +191,7 @@ grant execute on function public.create_invite(text, integer) to authenticated;
 -- 2026-11-30  pnl_entries.closing_balance added (nullable). For an existing database run:
 --             alter table public.pnl_entries add column if not exists closing_balance numeric
 --               check (closing_balance is null or closing_balance >= 0);
+-- 2026-12-10  pnl_settings.currency added ('GBP' or 'EUR': which symbol to show; amounts are never converted).
+--             For an existing database run (BEFORE deploying the app that reads it):
+--             alter table public.pnl_settings add column if not exists currency text not null default 'GBP'
+--               check (currency in ('GBP', 'EUR'));

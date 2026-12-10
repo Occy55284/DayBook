@@ -7,7 +7,7 @@ import {
   consistency, drawdownPct, maxDrawdown, monthlyReturns, returnHighlights, riskStats,
 } from "@/lib/copy-report";
 import { useData } from "./DataProvider";
-import { useFmt } from "./Privacy";
+import { useCurrencySymbol, useFmt } from "./Privacy";
 
 const cls = (n: number) => (n > 0 ? "pos" : n < 0 ? "neg" : "");
 // "Nov 2026" (or just "Nov"). Always three letters, so September is "Sep", not "Sept".
@@ -27,6 +27,7 @@ const ENOUGH_DAYS = 20;
 export default function CopyReportView() {
   const { trades, commissions, capital } = useData();
   const { money, plainPct, pct } = useFmt();
+  const symbol = useCurrencySymbol();
 
   const dd = useMemo(() => maxDrawdown(trades, commissions), [trades, commissions]);
   const risk = useMemo(() => riskStats(trades), [trades]);
@@ -79,7 +80,7 @@ export default function CopyReportView() {
           <div className={`tile ${risk.profitFactor === null ? "pos" : risk.profitFactor >= 1 ? "pos" : "neg"}`}>
             {risk.profitFactor === null ? "–" : risk.profitFactor.toFixed(2)}
           </div>
-          <small>{risk.profitFactor === null ? "no losing days yet" : "won for every £1 lost"}</small>
+          <small>{risk.profitFactor === null ? "no losing days yet" : `won for every ${symbol}1 lost`}</small>
         </div>
         <div className="card">
           <div className="label">Win / loss days</div>

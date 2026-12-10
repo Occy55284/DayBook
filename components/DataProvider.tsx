@@ -56,6 +56,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
 
+// Like useData, but returns null outside the app instead of throwing (for pieces that also work on their own).
+export const useDataIfAvailable = (): Data | null => useContext(DataContext);
+
 export function useData(): Data {
   const ctx = useContext(DataContext);
   if (!ctx) throw new Error("useData must be used inside <DataProvider>");

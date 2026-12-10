@@ -13,7 +13,7 @@ import Sparkline from "./Sparkline";
 import { STREAK_MIN, commissionShare, weekSummary, winStreakAt } from "@/lib/week";
 import { heatLevel, maxAbsOf } from "@/lib/heat";
 import Money from "./Money";
-import { useFmt, usePrivacy } from "./Privacy";
+import { useCurrencySymbol, useFmt, usePrivacy } from "./Privacy";
 import BubbleView from "./BubbleView";
 import type { BubbleItem } from "./BubbleView";
 import TargetCard from "./TargetCard";
@@ -37,6 +37,7 @@ function sumPrefix(map: DayMap, prefix: string) {
 export default function CalendarView() {
   const { trades, lots, balances, commissions, capital, settings, setDay, setCommission, addCapital, ready, failed, error, reload } = useData();
   const { money, signed } = useFmt();
+  const symbol = useCurrencySymbol();
   const privacy = usePrivacy();
   const today = new Date();
   const [mode, setMode] = useState<Mode>("week");
@@ -334,7 +335,7 @@ export default function CalendarView() {
           onOpen={(key, kind) => (kind === "commission" ? openCommission(key) : open(key))}
           unitPx={72}
           labelMinPx={24}
-          hint="Bigger bubble = bigger £ amount. Tap a bubble to open that day. A dashed bubble has nothing entered yet; the amber one is Sunday's commission."
+          hint="Bigger bubble = bigger amount. Tap a bubble to open that day. A dashed bubble has nothing entered yet; the amber one is Sunday's commission."
           emptyText="Nothing this week yet."
         />
       )}
@@ -565,7 +566,7 @@ export default function CalendarView() {
                     <input
                       autoFocus
                       inputMode="decimal"
-                      aria-label="Closing balance in pounds"
+                      aria-label="Closing balance"
                       placeholder="Closing balance, e.g. 5240.00"
                       value={balanceText}
                       onChange={(e) => setBalanceText(e.target.value)}
@@ -580,7 +581,7 @@ export default function CalendarView() {
                     {dayBalance.kind === "start" && (
                       <p className={`amount-hint ${startTooLow ? "neg" : "muted"}`} role={startTooLow ? "alert" : undefined}>
                         {startTooLow
-                          ? "A starting balance must be above £0."
+                          ? `A starting balance must be above ${symbol}0.`
                           : "Daybook has no balance yet, so this becomes your starting balance. No profit or loss is recorded for this day."}
                       </p>
                     )}
@@ -624,7 +625,7 @@ export default function CalendarView() {
                     autoFocus
                     inputMode="decimal"
                     className={isLoss ? "neg" : ""}
-                    aria-label="Profit or loss amount in pounds"
+                    aria-label="Profit or loss amount"
                     placeholder="Amount"
                     value={text}
                     onChange={(e) => setText(e.target.value)}
@@ -660,7 +661,7 @@ export default function CalendarView() {
                 {lotInvalid && <p className="neg amount-hint" role="alert">Enter a number above 0, e.g. 0.01</p>}
                 {accountBalance(capital, trades, commissions) !== null && !privacy.hidden && (
                   <p className="amount-hint muted">
-                    Your balance supports {lotText(lotStep(accountBalance(capital, trades, commissions)!).lot)} lots (0.01 per £1,000).
+                    Your balance supports {lotText(lotStep(accountBalance(capital, trades, commissions)!).lot)} lots (0.01 per {symbol}1,000).
                   </p>
                 )}
               </>
@@ -671,7 +672,7 @@ export default function CalendarView() {
                     <input
                       autoFocus
                       inputMode="decimal"
-                      aria-label="Balance after the commission, in pounds"
+                      aria-label="Balance after the commission"
                       placeholder="Balance after commission, e.g. 5190.00"
                       value={balanceText}
                       onChange={(e) => setBalanceText(e.target.value)}
@@ -714,7 +715,7 @@ export default function CalendarView() {
                 <input
                   autoFocus
                   inputMode="decimal"
-                  aria-label="Broker commission in pounds"
+                  aria-label="Broker commission"
                   placeholder="Commission, e.g. 45.00"
                   value={commText}
                   onChange={(e) => setCommText(e.target.value)}

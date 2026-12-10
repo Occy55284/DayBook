@@ -2,6 +2,30 @@
 
 Newest entry first.
 
+## 2026-12-10 — £ / € switch (Settings, Currency)
+**Why:** a customer asked for euros. Agreed approach: symbol only (no exchange rate), remembered on the account.
+
+**Done**
+- `lib/format.ts`: `Currency` ("GBP" | "EUR"), `money` / `moneyParts` take an optional currency (default £), plus `currencySymbol` and `isCurrency`.
+- `lib/privacy.ts`: `makeFmt(hidden, currency)`; privacy mode shows the right symbol and dots.
+- `lib/store.ts`: `Settings.currency`, loaded from and saved to `pnl_settings.currency`. Anything unknown falls back to £.
+- `components/Privacy.tsx`: carries the currency to every screen, so every `useFmt()` caller follows it with no per-screen change.
+  Falls back to £ outside the app. New `useCurrencySymbol()` for labels.
+- Settings has a new **Currency** card (£ Pounds / € Euros), saved immediately. Labels that had a typed-in £ (target, capital amount,
+  starting-balance and lot hints, profit-factor line, share card checkbox) now use the chosen symbol. The share card picture follows it too.
+- `tests/currency.test.ts`: 9 new tests (316 in total). Typecheck, tests and `npm run build` pass.
+
+**Before this goes live (important)**
+- Run this once in the Supabase SQL Editor **before** deploying: `alter table public.pnl_settings add column if not exists currency text not null default 'GBP' check (currency in ('GBP', 'EUR'));`
+  The app now asks for that column when it loads settings, so without it the app would show a load error.
+
+**Notes**
+- Not tried in a real browser yet (the sign-in needs a real account). The formatting and the settings load/save logic are covered by tests and the build.
+- Existing amounts, targets and balances are NOT converted. A customer who switches should be told it is only the symbol.
+- The "0.01 lots per 1,000" rule is unchanged and simply shows the chosen symbol.
+
+---
+
 ## 2026-12-08 — Fix: Save and Share on the share cards did nothing
 **Why:** testing in a browser showed the Save and Share buttons did nothing. `canvas.toBlob` returns nothing (it answers
 through a callback), so `canvas.toBlob(resolve) ?? resolve(null)` resolved with "no picture" straight away.

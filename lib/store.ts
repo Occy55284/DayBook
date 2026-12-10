@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
+import { DEFAULT_CURRENCY, isCurrency } from "./format";
+import type { Currency } from "./format";
 
 // Day -> profit/loss number, e.g. { "2026-11-09": 41.1 }.
 // Saved in Supabase (table: pnl_entries). Only the signed-in user's rows load.
@@ -14,9 +16,10 @@ export type Balances = Record<string, number>;
 // Saved in Supabase (table: pnl_commissions).
 export type Commissions = Record<string, number>;
 // Your settings. Saved in Supabase (table: pnl_settings).
-// monthlyTarget is your profit goal for a calendar month in pounds, or null when you have not set one.
-export type Settings = { commissionPct: number; monthlyTarget: number | null };
-export const DEFAULT_SETTINGS: Settings = { commissionPct: 30, monthlyTarget: null };
+// monthlyTarget is your profit goal for a calendar month (in your currency), or null when you have not set one.
+// currency is only which symbol is shown (£ or €). Amounts are never converted.
+export type Settings = { commissionPct: number; monthlyTarget: number | null; currency: Currency };
+export const DEFAULT_SETTINGS: Settings = { commissionPct: 30, monthlyTarget: null, currency: DEFAULT_CURRENCY };
 
 // Money in or out of the account (see lib/capital.ts for how it is used).
 export type CapitalKind = "start" | "deposit" | "bonus" | "withdrawal";
@@ -194,7 +197,7 @@ export function useSettings() {
   const { ready, failed, error, reload } = useLoader(async (cancelled) => {
     const { data, error } = await supabase
       .from("pnl_settings")
-      .select("commission_pct, monthly_target")
+      .select("commission_pct, monthly_target, currency")
       .eq("account", ACCOUNT)
       .maybeSingle();
     if (error) return error.message;
@@ -202,6 +205,7 @@ export function useSettings() {
       setSettings({
         commissionPct: Number(data.commission_pct),
         monthlyTarget: data.monthly_target === null ? null : Number(data.monthly_target),
+        currency: isCurrency(data.currency) ? data.currency : DEFAULT_CURRENCY,
       });
     }
     return null;
@@ -210,7 +214,7 @@ export function useSettings() {
   // Returns an error message, or null when it saved fine.
   const saveSettings = useCallback(async (s: Settings): Promise<string | null> => {
     const { error } = await supabase.from("pnl_settings").upsert(
-      { account: ACCOUNT, commission_pct: s.commissionPct, monthly_target: s.monthlyTarget, updated_at: new Date().toISOString() },
+      { account: ACCOUNT, commission_pct: s.commissionPct, monthly_target: s.monthlyTarget, currency: s.currency, updated_at: new Date().toISOString() },
       { onConflict: "user_id,account" }
     );
     if (error) return error.message;

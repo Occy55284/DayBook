@@ -5,7 +5,7 @@ import { packBubbles } from "@/lib/bubbles";
 import { fromKey } from "@/lib/dates";
 import { useFmt } from "./Privacy";
 
-// Floating bubbles, one per item. Bigger bubble = bigger £ amount. Tap a bubble to open it.
+// Floating bubbles, one per item. Bigger bubble = bigger amount. Tap a bubble to open it.
 // The bubbles drift gently (switched off for people who ask their device for less motion).
 //   day        a trading day. Green = a win, red = a loss. value null = no trade yet (a faint dashed "ghost" with a +)
 //   commission the Sunday commission (amber). value null = none entered yet (a dashed ghost)
@@ -23,7 +23,7 @@ type Props = {
 
 export default function BubbleView({
   items, todayKey, onOpen, unitPx = 50, labelMinPx = 34,
-  hint = "Bigger bubble = bigger £ amount. Tap a bubble to open that day.", emptyText = "No trades this month yet.",
+  hint = "Bigger bubble = bigger amount. Tap a bubble to open that day.", emptyText = "No trades this month yet.",
 }: Props) {
   const { money, signed } = useFmt();
   const sorted = useMemo(() => [...items].sort((a, b) => a.key.localeCompare(b.key)), [items]);
