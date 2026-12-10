@@ -1,8 +1,9 @@
-import { money } from "./format";
+import { DEFAULT_CURRENCY, money } from "./format";
+import type { Currency } from "./format";
 import type { ShareCardModel } from "./share-card";
 
 // Paints the shareable month card onto a canvas (a 1080 x 1350 picture, the 4:5 shape social apps like).
-// Browser only. `hideAmounts` leaves every £ figure off the card: it shows only wins, losses and percentages.
+// Browser only. `hideAmounts` leaves every money figure off the card: it shows only wins, losses and percentages.
 export const CARD_W = 1080;
 export const CARD_H = 1350;
 
@@ -21,7 +22,7 @@ const WIN_EDGE = ["#145a31", "#1c8a49", "#25b45f", GREEN];
 const LOSS_FILL = ["#2a0f16", "#44151f", "#66202e", "#8a2a3d"];
 const LOSS_EDGE = ["#55202c", "#7a2c3d", "#a63a50", RED];
 
-const signedMoney = (n: number) => `${n >= 0 ? "+" : "-"}${money(Math.abs(n))}`;
+const signedMoney = (n: number, currency: Currency) => `${n >= 0 ? "+" : "-"}${money(Math.abs(n), currency)}`;
 
 function spaced(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, gap: number, align: "left" | "right" | "center" = "left") {
   // Canvas has no letter-spacing everywhere, so place each letter ourselves.
@@ -47,9 +48,11 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 export function drawShareCard(
   ctx: CanvasRenderingContext2D,
   m: ShareCardModel,
-  opts: { hideAmounts: boolean; logo: CanvasImageSource | null }
+  opts: { hideAmounts: boolean; logo: CanvasImageSource | null; currency?: Currency }
 ) {
   const { hideAmounts, logo } = opts;
+  const currency = opts.currency ?? DEFAULT_CURRENCY;
+  const sm = (n: number) => signedMoney(n, currency);
   const up = m.net >= 0;
   const tone = up ? GREEN : RED;
   const M = 72; // side margin
@@ -106,7 +109,7 @@ export function drawShareCard(
   let hero: string;
   let size: number;
   if (hideAmounts) { hero = m.winRate === null ? "-" : `${Math.round(m.winRate)}%`; size = 148; }
-  else { hero = signedMoney(m.net); size = hero.length > 10 ? 118 : 148; }
+  else { hero = sm(m.net); size = hero.length > 10 ? 118 : 148; }
   ctx.font = `800 ${size}px ${MONO}`;
   ctx.fillText(hero, M - 4, 262 + size * 0.95);
   ctx.restore();
@@ -196,7 +199,7 @@ export function drawShareCard(
             ctx.font = `700 52px ${MONO}`;
             ctx.fillText(win ? "▲" : "▼", x + 16, y + rowH - 34);
           } else {
-            const text = signedMoney(cell.value);
+            const text = sm(cell.value);
             let size = 28;
             ctx.font = `800 ${size}px ${MONO}`;
             while (ctx.measureText(text).width > colW - 28 && size > 16) { size -= 1; ctx.font = `800 ${size}px ${MONO}`; }
@@ -217,7 +220,7 @@ export function drawShareCard(
     : [
         ["WIN RATE", m.winRate === null ? "-" : `${Math.round(m.winRate)}%`, TEXT],
         ["GREEN DAYS", `${m.winDays}/${m.tradedDays}`, GREEN],
-        ["BEST DAY", m.best === null ? "-" : signedMoney(m.best.value), m.best ? GREEN : TEXT],
+        ["BEST DAY", m.best === null ? "-" : sm(m.best.value), m.best ? GREEN : TEXT],
       ];
   const sw = gw / 3;
   stats.forEach(([label, value, colour], i) => {

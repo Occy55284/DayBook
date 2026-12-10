@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { CAPITAL_LABELS, capitalSummary } from "@/lib/capital";
 import { toKey } from "@/lib/dates";
 import type { CapitalEntry, CapitalKind } from "@/lib/store";
-import { useFmt } from "./Privacy";
+import { useCurrencySymbol, useFmt } from "./Privacy";
 
 const KINDS: CapitalKind[] = ["start", "deposit", "bonus", "withdrawal"];
 const cls = (n: number) => (n > 0 ? "pos" : n < 0 ? "neg" : "");
@@ -21,6 +21,7 @@ export default function CapitalView({ entries, net, today, onAdd, onRemove, hidd
   onToggleHidden?: () => void;
 }) {
   const { money, pct: pctText } = useFmt();
+  const symbol = useCurrencySymbol();
   const masked = hidden && entries.length > 0;
   const todayKey = toKey(today);
   const [adding, setAdding] = useState(false);
@@ -136,7 +137,7 @@ export default function CapitalView({ entries, net, today, onAdd, onRemove, hidd
                 {KINDS.map((k) => <option key={k} value={k}>{CAPITAL_LABELS[k]}</option>)}
               </select>
 
-              <label className="label" htmlFor="cap-amount">Amount (£)</label>
+              <label className="label" htmlFor="cap-amount">Amount ({symbol})</label>
               <input id="cap-amount" className="settings-input cap-input" inputMode="decimal" placeholder="e.g. 1000"
                 value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
               {amountBad && <p className="neg amount-hint" role="alert">Enter an amount above 0</p>}

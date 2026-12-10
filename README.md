@@ -24,7 +24,8 @@ after the broker's commission.
   and a "How is my copy trader doing?" section: maximum drawdown, profit factor, average win and loss, winning and losing
   runs, how many weeks and months were profitable, and your return on capital month by month.
 - **Your data:** Settings has the commission percentage and a CSV download of everything you've entered (including the closing balance for days entered that way).
-- Money is shown in pounds (£).
+- Money is shown in pounds (£) by default. **Settings, Currency** switches the symbol to euros (€). It only changes the symbol: amounts are never
+  converted, so people type them in the currency of their trading account. The choice is saved on the account (`pnl_settings.currency`).
 
 ## Run it on your computer
 1. Install Node.js 22 or newer.

@@ -4,6 +4,7 @@ import { buildShareCard, buildWeekShareCard } from "@/lib/share-card";
 import { toKey, weekStart } from "@/lib/dates";
 import { CARD_H, CARD_W, drawShareCard } from "@/lib/share-card-draw";
 import { useData } from "./DataProvider";
+import { useCurrencySymbol } from "./Privacy";
 
 // "Share card" button + pop-up. Paints a branded picture of the month (or the week) with its heat calendar,
 // running total and win rate, that can be shared or saved. Amounts can be left off, so it is safe to post.
@@ -11,7 +12,8 @@ export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week
   const year = anchor.getFullYear();
   const month = anchor.getMonth();
   const anchorKey = toKey(anchor);
-  const { trades, commissions } = useData();
+  const { trades, commissions, settings } = useData();
+  const symbol = useCurrencySymbol();
   const [open, setOpen] = useState(false);
   const [hideAmounts, setHideAmounts] = useState(true);
   const [note, setNote] = useState("");
@@ -43,10 +45,10 @@ export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week
       const el = canvas.current;
       const ctx = el?.getContext("2d");
       if (cancelled || !el || !ctx) return;
-      drawShareCard(ctx, model, { hideAmounts, logo });
+      drawShareCard(ctx, model, { hideAmounts, logo, currency: settings.currency });
     })();
     return () => { cancelled = true; };
-  }, [open, model, hideAmounts]);
+  }, [open, model, hideAmounts, settings.currency]);
 
   useEffect(() => {
     if (!open) return;
@@ -108,7 +110,7 @@ export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week
               aria-label={`Picture of your ${model.label} results`} />
             <label className="share-toggle">
               <input type="checkbox" checked={hideAmounts} onChange={(e) => setHideAmounts(e.target.checked)} />
-              <span>Hide £ amounts (safe to post)</span>
+              <span>Hide {symbol} amounts (safe to post)</span>
             </label>
             {note && <p className="muted" role="status" style={{ margin: "6px 0 0" }}>{note}</p>}
             <div className="btns">
