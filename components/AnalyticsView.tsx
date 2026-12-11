@@ -6,6 +6,7 @@ import {
 } from "@/lib/analytics";
 import { realDays } from "@/lib/finance";
 import { pacePoints } from "@/lib/target";
+import { CardId, HIDEABLE_CARDS, isHidden, toggleHidden } from "@/lib/cards";
 import { smoothPath } from "@/lib/curve";
 import { useData } from "./DataProvider";
 import { LoadError, Skeleton } from "./LoadState";
@@ -181,9 +182,11 @@ export function TargetEquityChart({ points, target, year, month }: {
 }
 
 export default function AnalyticsView() {
-  const { trades, commissions, settings, ready, failed, error, reload } = useData();
+  const { trades, commissions, settings, saveSettings, ready, failed, error, reload } = useData();
   const { money } = useFmt();
   const [mode, setMode] = useState<Period>("month");
+  const [customising, setCustomising] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   // Start on this week (at the weekend, the week that just ended).
   const [anchor, setAnchor] = useState<Date>(() => new Date());
   const year = anchor.getFullYear();
@@ -214,6 +217,17 @@ export default function AnalyticsView() {
   if (failed) return <LoadError message={error} onRetry={reload} />;
   if (!ready) return <Skeleton />;
 
+  // Which cards the customer chose to hide. show("streak") is true when the card should appear.
+  const hidden = settings.hiddenCards;
+  const show = (id: CardId) => !isHidden(hidden, id);
+
+  // Saves straight away, like the currency switch. If saving fails the tick box simply stays as it was.
+  async function toggleCard(id: CardId) {
+    setSaveError(null);
+    const err = await saveSettings({ ...settings, hiddenCards: toggleHidden(hidden, id) });
+    if (err) setSaveError(`Couldn't save: ${err}`);
+  }
+
   const heading =
     mode === "week" ? formatWeekRange(weekStart(anchor))
     : mode === "month" ? `${monthName(month)} ${year}`
@@ -239,6 +253,29 @@ export default function AnalyticsView() {
 
       {error && <p className="neg" role="alert">{error}</p>}
 
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+        <button type="button" className="b-cancel" aria-expanded={customising} onClick={() => setCustomising(!customising)}>
+          {customising ? "Done" : hidden.length ? `Customise (${hidden.length} hidden)` : "Customise"}
+        </button>
+      </div>
+
+      {customising && (
+        <div className="card" style={{ marginBottom: 12 }}>
+          <div className="label">Choose what to show</div>
+          <p className="amount-hint muted" style={{ marginTop: 6 }}>
+            Untick anything you don&apos;t want to see. It is saved on your account, so it stays the same on every device.
+            Net P&amp;L always shows.
+          </p>
+          {HIDEABLE_CARDS.map((c) => (
+            <label key={c.id} className="share-toggle">
+              <input type="checkbox" checked={show(c.id)} onChange={() => toggleCard(c.id)} />
+              <span>{c.label}</span>
+            </label>
+          ))}
+          {saveError && <p className="neg" role="alert" style={{ margin: "6px 0 0" }}>{saveError}</p>}
+        </div>
+      )}
+
       <div className="card" style={{ marginBottom: 12 }}>
         <div className="label">Net P&amp;L</div>
         <div className={`big ${cls(realNet)}`}><Money value={realNet} /></div>
@@ -252,49 +289,51 @@ export default function AnalyticsView() {
         </div>
       </div>
 
-      {mode === "month" && <TargetCard net={realNet} year={year} month={month} />}
+      {show("target") && mode === "month" && <TargetCard net={realNet} year={year} month={month} />}
 
-      {(mode === "month" || mode === "week") && <ShareMonthCard mode={mode} anchor={anchor} />}
+      {show("share") && (mode === "month" || mode === "week") && <ShareMonthCard mode={mode} anchor={anchor} />}
 
-      <CapitalCard />
+      {show("capital") && <CapitalCard />}
 
-      <LotCard />
+      {show("lot") && <LotCard />}
 
       {entries.length === 0 ? (
         <p className="soon">No trades in this period yet.</p>
       ) : (
         <>
+          {(show("best-day") || show("worst-day") || show("average-day") || show("streak")) && (
           <div className="row2 tiles">
-            <div className="card">
+            {show("best-day") && <div className="card">
               <div className="label">Best day</div>
               <div className="tile pos">{money(summary.best!.value)}</div>
               <small>{shortDate(summary.best!.key)}</small>
-            </div>
-            <div className="card">
+            </div>}
+            {show("worst-day") && <div className="card">
               <div className="label">Worst day</div>
               <div className={`tile ${cls(summary.worst!.value)}`}>{money(summary.worst!.value)}</div>
               <small>{shortDate(summary.worst!.key)}</small>
-            </div>
-            <div className="card">
+            </div>}
+            {show("average-day") && <div className="card">
               <div className="label">Average day</div>
               <div className={`tile ${cls(summary.average)}`}>{money(summary.average)}</div>
               <small>per logged day</small>
-            </div>
-            <div className="card">
+            </div>}
+            {show("streak") && <div className="card">
               <div className="label">Streak</div>
               <div className={`tile ${streak?.kind === "loss" ? "neg" : "pos"}`}>
                 {streak ? `${streak.length} ${streak.kind === "win" ? "win" : "loss"}${streak.length === 1 ? "" : streak.kind === "win" ? "s" : "es"}` : "–"}
               </div>
               <small>latest run, all time</small>
-            </div>
+            </div>}
           </div>
+          )}
 
-          <div className="card" style={{ marginBottom: 12 }}>
+          {show("daily-chart") && <div className="card" style={{ marginBottom: 12 }}>
             <div className="label">{barTitle}</div>
             <BarChart bars={bars} />
-          </div>
+          </div>}
 
-          <div className="card">
+          {show("running-total") && <div className="card">
             <div className="label">Running total</div>
             {mode === "month" && settings.monthlyTarget !== null ? (
               <>
@@ -306,7 +345,7 @@ export default function AnalyticsView() {
             ) : (
               <EquityChart points={curve} />
             )}
-          </div>
+          </div>}
         </>
       )}
     </>

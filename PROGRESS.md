@@ -2,6 +2,26 @@
 
 Newest entry first.
 
+## 2026-12-11 — Hide cards on the Insights page (Customise)
+**Why:** customers don't all want everything on the Insights page. Agreed approach: a Customise button with tick boxes, saved on the account, Net P&L always shown, the four small tiles hide individually, Insights page only for now.
+
+**Done**
+- `lib/cards.ts` (new): the list of hideable cards, plus `toggleHidden`, `isHidden` and `cleanHidden` (drops unknown or odd saved values).
+- `lib/store.ts`: `Settings.hiddenCards`, loaded from and saved to `pnl_settings.hidden_cards`. Default is empty, so everyone sees everything until they choose otherwise.
+- `components/AnalyticsView.tsx`: a **Customise** button (shows "Customise (N hidden)" when something is hidden) opens a panel of tick boxes. Saves straight away.
+  Each card is only drawn if it is not hidden. If all four small tiles are hidden, their empty row goes too.
+- `tests/cards.test.ts`: 5 new tests (321 in total). Typecheck, tests and `npm run build` pass.
+
+**Before this goes live (important)**
+- Run this once in the Supabase SQL Editor **before** deploying: `alter table public.pnl_settings add column if not exists hidden_cards text[] not null default '{}';`
+  The app now asks for that column when it loads settings, so without it the app would show a load error.
+
+**Notes**
+- Not tried in a real browser yet (sign-in needs a real account).
+- The Statistics page is not included yet; it could use the same approach.
+
+---
+
 ## 2026-12-10 — £ / € switch (Settings, Currency)
 **Why:** a customer asked for euros. Agreed approach: symbol only (no exchange rate), remembered on the account.
 
