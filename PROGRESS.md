@@ -2,6 +2,22 @@
 
 Newest entry first.
 
+## 2026-12-11 — Hide cards on the Statistics page (Customise)
+**Why:** follow-on from the Insights page: customers also want to hide cards on Statistics. Same approach, same saved list.
+
+**Done**
+- `lib/cards.ts`: new `STATS_CARDS` (weekday chart, weekday breakdown, best week, worst week, copy report). Ids start with `stats-`. "Best trading day" always shows.
+- `components/CustomiseCards.tsx` (new): the Customise button and tick-box panel, shared by both pages, plus `useCardChoices()`. The "N hidden" count only counts cards on that page.
+- `components/AnalyticsView.tsx`: now uses the shared panel (no behaviour change).
+- `components/StatsView.tsx`: Customise button, and each card is only drawn if not hidden.
+- `tests/cards.test.ts`: 2 more tests (323 in total). Typecheck, tests and `npm run build` pass.
+
+**Notes**
+- No database change: it reuses `pnl_settings.hidden_cards` (added in the Insights change), which now also holds `stats-` ids.
+- Not tried in a real browser yet (sign-in needs a real account).
+
+---
+
 ## 2026-12-11 — Hide cards on the Insights page (Customise)
 **Why:** customers don't all want everything on the Insights page. Agreed approach: a Customise button with tick boxes, saved on the account, Net P&L always shown, the four small tiles hide individually, Insights page only for now.
 

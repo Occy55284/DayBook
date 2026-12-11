@@ -6,8 +6,9 @@ import {
 } from "@/lib/analytics";
 import { realDays } from "@/lib/finance";
 import { pacePoints } from "@/lib/target";
-import { CardId, HIDEABLE_CARDS, isHidden, toggleHidden } from "@/lib/cards";
+import { HIDEABLE_CARDS } from "@/lib/cards";
 import { smoothPath } from "@/lib/curve";
+import CustomiseCards, { useCardChoices } from "./CustomiseCards";
 import { useData } from "./DataProvider";
 import { LoadError, Skeleton } from "./LoadState";
 import Money from "./Money";
@@ -182,11 +183,10 @@ export function TargetEquityChart({ points, target, year, month }: {
 }
 
 export default function AnalyticsView() {
-  const { trades, commissions, settings, saveSettings, ready, failed, error, reload } = useData();
+  const { trades, commissions, settings, ready, failed, error, reload } = useData();
+  const { show } = useCardChoices();
   const { money } = useFmt();
   const [mode, setMode] = useState<Period>("month");
-  const [customising, setCustomising] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
   // Start on this week (at the weekend, the week that just ended).
   const [anchor, setAnchor] = useState<Date>(() => new Date());
   const year = anchor.getFullYear();
@@ -217,17 +217,7 @@ export default function AnalyticsView() {
   if (failed) return <LoadError message={error} onRetry={reload} />;
   if (!ready) return <Skeleton />;
 
-  // Which cards the customer chose to hide. show("streak") is true when the card should appear.
-  const hidden = settings.hiddenCards;
-  const show = (id: CardId) => !isHidden(hidden, id);
-
-  // Saves straight away, like the currency switch. If saving fails the tick box simply stays as it was.
-  async function toggleCard(id: CardId) {
-    setSaveError(null);
-    const err = await saveSettings({ ...settings, hiddenCards: toggleHidden(hidden, id) });
-    if (err) setSaveError(`Couldn't save: ${err}`);
-  }
-
+  // show("streak") (from useCardChoices) is true when that card should appear.
   const heading =
     mode === "week" ? formatWeekRange(weekStart(anchor))
     : mode === "month" ? `${monthName(month)} ${year}`
@@ -253,28 +243,7 @@ export default function AnalyticsView() {
 
       {error && <p className="neg" role="alert">{error}</p>}
 
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
-        <button type="button" className="b-cancel" aria-expanded={customising} onClick={() => setCustomising(!customising)}>
-          {customising ? "Done" : hidden.length ? `Customise (${hidden.length} hidden)` : "Customise"}
-        </button>
-      </div>
-
-      {customising && (
-        <div className="card" style={{ marginBottom: 12 }}>
-          <div className="label">Choose what to show</div>
-          <p className="amount-hint muted" style={{ marginTop: 6 }}>
-            Untick anything you don&apos;t want to see. It is saved on your account, so it stays the same on every device.
-            Net P&amp;L always shows.
-          </p>
-          {HIDEABLE_CARDS.map((c) => (
-            <label key={c.id} className="share-toggle">
-              <input type="checkbox" checked={show(c.id)} onChange={() => toggleCard(c.id)} />
-              <span>{c.label}</span>
-            </label>
-          ))}
-          {saveError && <p className="neg" role="alert" style={{ margin: "6px 0 0" }}>{saveError}</p>}
-        </div>
-      )}
+      <CustomiseCards cards={HIDEABLE_CARDS} alwaysShown="Net P&L" />
 
       <div className="card" style={{ marginBottom: 12 }}>
         <div className="label">Net P&amp;L</div>
