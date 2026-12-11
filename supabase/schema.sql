@@ -41,6 +41,7 @@ create table public.pnl_settings (
   commission_pct numeric not null default 30 check (commission_pct >= 0 and commission_pct <= 100),
   monthly_target numeric check (monthly_target is null or monthly_target > 0), -- profit goal per calendar month (in your currency); empty = no target
   currency text not null default 'GBP' check (currency in ('GBP', 'EUR')), -- which symbol to show (£ or €); amounts are never converted
+  hidden_cards text[] not null default '{}', -- Insights cards the customer chose to hide (ids from lib/cards.ts); empty = show all
   updated_at timestamptz not null default now(),
   unique (user_id, account)
 );
@@ -195,3 +196,6 @@ grant execute on function public.create_invite(text, integer) to authenticated;
 --             For an existing database run (BEFORE deploying the app that reads it):
 --             alter table public.pnl_settings add column if not exists currency text not null default 'GBP'
 --               check (currency in ('GBP', 'EUR'));
+-- 2026-12-11  pnl_settings.hidden_cards added (list of Insights card ids the customer hid; empty = show everything).
+--             For an existing database run (BEFORE deploying the app that reads it):
+--             alter table public.pnl_settings add column if not exists hidden_cards text[] not null default '{}';
