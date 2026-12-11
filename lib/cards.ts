@@ -1,6 +1,7 @@
-// The cards on the Insights page that a customer can choose to hide.
+// The cards a customer can choose to hide, for each page.
 // Each card has a short "id" (this is what gets saved on the account) and a label (what the customer reads).
-// Net P&L is NOT in this list on purpose: it always shows, so the page can never end up empty.
+// The main card on each page (Net P&L on Insights, Best trading day on Statistics) is NOT in these lists on purpose:
+// it always shows, so a page can never end up empty.
 export const HIDEABLE_CARDS = [
   { id: "target", label: "Monthly target" },
   { id: "share", label: "Share your results" },
@@ -14,9 +15,18 @@ export const HIDEABLE_CARDS = [
   { id: "running-total", label: "Running total" },
 ] as const;
 
-export type CardId = (typeof HIDEABLE_CARDS)[number]["id"];
+// Statistics page. Ids start with "stats-" so they can never clash with the Insights ones.
+export const STATS_CARDS = [
+  { id: "stats-weekday-chart", label: "Average profit by weekday" },
+  { id: "stats-weekday-table", label: "Weekday breakdown" },
+  { id: "stats-best-week", label: "Best week" },
+  { id: "stats-worst-week", label: "Worst week" },
+  { id: "stats-copy-report", label: "Copy report" },
+] as const;
 
-const KNOWN = new Set<string>(HIDEABLE_CARDS.map((c) => c.id));
+export type CardId = (typeof HIDEABLE_CARDS)[number]["id"] | (typeof STATS_CARDS)[number]["id"];
+
+const KNOWN = new Set<string>([...HIDEABLE_CARDS, ...STATS_CARDS].map((c) => c.id));
 
 // Cleans up whatever came back from the database: keeps only ids we know, drops repeats.
 // (So an old or odd saved value can never break the page.)

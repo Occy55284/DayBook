@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HIDEABLE_CARDS, cleanHidden, isHidden, toggleHidden } from "../lib/cards";
+import { HIDEABLE_CARDS, STATS_CARDS, cleanHidden, isHidden, toggleHidden } from "../lib/cards";
 import { DEFAULT_SETTINGS } from "../lib/store";
 
 describe("hiding Insights cards", () => {
@@ -31,5 +31,17 @@ describe("hiding Insights cards", () => {
     expect(cleanHidden(null)).toEqual([]);
     expect(cleanHidden("streak")).toEqual([]);
     expect(cleanHidden(["streak", "streak", "nonsense", 5])).toEqual(["streak"]);
+  });
+
+  it("keeps Statistics cards separate from Insights cards", () => {
+    const insights = HIDEABLE_CARDS.map((c) => c.id as string);
+    const stats = STATS_CARDS.map((c) => c.id as string);
+    expect(stats.some((id) => insights.includes(id))).toBe(false);
+    expect(stats.every((id) => id.startsWith("stats-"))).toBe(true);
+  });
+
+  it("never lets the Best trading day card be hidden, and remembers Statistics choices", () => {
+    expect(STATS_CARDS.map((c) => c.label)).not.toContain("Best trading day");
+    expect(cleanHidden(["stats-copy-report", "stats-best-day", "streak"])).toEqual(["stats-copy-report", "streak"]);
   });
 });

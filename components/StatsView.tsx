@@ -4,8 +4,10 @@ import { formatWeekRange, fromKey } from "@/lib/dates";
 import {
   bestAndWorstWeek, bestAndWorstWeekday, weekSummaries, weekdayStats,
 } from "@/lib/weekday-stats";
+import { STATS_CARDS } from "@/lib/cards";
 import { BarChart } from "./AnalyticsView";
 import CopyReportView from "./CopyReportView";
+import CustomiseCards, { useCardChoices } from "./CustomiseCards";
 import { useData } from "./DataProvider";
 import { LoadError, Skeleton } from "./LoadState";
 import { useFmt } from "./Privacy";
@@ -17,6 +19,7 @@ const ENOUGH_DAYS = 8;
 export default function StatsView() {
   const { trades, commissions, ready, failed, error, reload } = useData();
   const { money } = useFmt();
+  const { show } = useCardChoices();
 
   const stats = useMemo(() => weekdayStats(trades), [trades]);
   const { best, worst } = useMemo(() => bestAndWorstWeekday(stats), [stats]);
@@ -38,6 +41,8 @@ export default function StatsView() {
 
   return (
     <>
+      <CustomiseCards cards={STATS_CARDS} alwaysShown="Best trading day" />
+
       <div className="card" style={{ marginBottom: 12 }}>
         <div className="label">Best trading day</div>
         <div className={`big ${cls(best.average)}`}>{best.name}</div>
@@ -52,12 +57,12 @@ export default function StatsView() {
         )}
       </div>
 
-      <div className="card" style={{ marginBottom: 12 }}>
+      {show("stats-weekday-chart") && <div className="card" style={{ marginBottom: 12 }}>
         <div className="label">Average profit by weekday</div>
         <BarChart bars={bars} showValues format={money} highlight={bestIndex} label="Average profit by weekday" />
-      </div>
+      </div>}
 
-      <div className="card" style={{ marginBottom: 12, overflowX: "auto" }}>
+      {show("stats-weekday-table") && <div className="card" style={{ marginBottom: 12, overflowX: "auto" }}>
         <div className="label">Weekday breakdown</div>
         <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8, fontSize: 14 }}>
           <thead>
@@ -93,17 +98,17 @@ export default function StatsView() {
             It gets more trustworthy the more days you log.
           </p>
         )}
-      </div>
+      </div>}
 
-      {weekPair.best && (
+      {weekPair.best && (show("stats-best-week") || show("stats-worst-week")) && (
         <div className="row2 tiles">
-          <div className="card">
+          {show("stats-best-week") && <div className="card">
             <div className="label">Best week</div>
             <div className={`tile ${cls(weekPair.best.net)}`}>{money(weekPair.best.net)}</div>
             <small>{weekLabel(weekPair.best.start)}</small>
             <small>{weekPair.best.days} {weekPair.best.days === 1 ? "day" : "days"}, after commission</small>
-          </div>
-          {weekPair.worst ? (
+          </div>}
+          {show("stats-worst-week") && (weekPair.worst ? (
             <div className="card">
               <div className="label">Worst week</div>
               <div className={`tile ${cls(weekPair.worst.net)}`}>{money(weekPair.worst.net)}</div>
@@ -116,11 +121,11 @@ export default function StatsView() {
               <div className="tile">1</div>
               <small>Log more to compare weeks</small>
             </div>
-          )}
+          ))}
         </div>
       )}
 
-      <CopyReportView />
+      {show("stats-copy-report") && <CopyReportView />}
     </>
   );
 }
