@@ -2,6 +2,18 @@
 
 Newest entry first.
 
+## 2026-12-14 — Statistics: removed the two notes under the weekday table
+**Why:** the customer asked to remove the wording ("Trading results before commission..." and "Some weekdays have fewer than 8 logged days...").
+
+**Done**
+- `components/StatsView.tsx`: both notes removed, plus the now-unused `ENOUGH_DAYS` and `thin` that only controlled the second one.
+  The ★ still marks the best weekday in the table. Typecheck and tests (323) pass.
+
+**Notes**
+- The Copy report card has its own separate "early hint" caution (`CopyReportView.tsx`); left as it was.
+
+---
+
 ## 2026-12-11 — Hide cards on the Statistics page (Customise)
 **Why:** follow-on from the Insights page: customers also want to hide cards on Statistics. Same approach, same saved list.
 
