@@ -13,8 +13,6 @@ import { LoadError, Skeleton } from "./LoadState";
 import { useFmt } from "./Privacy";
 
 const cls = (n: number) => (n > 0 ? "pos" : n < 0 ? "neg" : "");
-// With fewer than this many logged days for a weekday, the pattern is only a hint.
-const ENOUGH_DAYS = 8;
 
 export default function StatsView() {
   const { trades, commissions, ready, failed, error, reload } = useData();
@@ -33,7 +31,6 @@ export default function StatsView() {
     return <p className="soon">Log a few trading days on the Calendar and your statistics will appear here.</p>;
   }
 
-  const thin = stats.some((s) => s.days > 0 && s.days < ENOUGH_DAYS);
   const bars = stats.map((s) => ({ label: s.short, value: s.days ? s.average : null }));
   const bestIndex = stats.findIndex((s) => s.name === best.name);
   const weekLabel = (start: string) => formatWeekRange(fromKey(start));
@@ -88,16 +85,6 @@ export default function StatsView() {
             ))}
           </tbody>
         </table>
-        <p className="amount-hint muted" style={{ marginTop: 8 }}>
-          Trading results before commission (commission is paid once a week, on the Sunday).
-          The ★ is the weekday with the highest average.
-        </p>
-        {thin && (
-          <p className="amount-hint muted">
-            Some weekdays have fewer than {ENOUGH_DAYS} logged days, so treat this as an early hint rather than a rule.
-            It gets more trustworthy the more days you log.
-          </p>
-        )}
       </div>}
 
       {weekPair.best && (show("stats-best-week") || show("stats-worst-week")) && (
