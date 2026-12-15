@@ -82,6 +82,38 @@ function greenStreak(m: ShareCardModel): number {
   return n;
 }
 
+// A little rocket, drawn from shapes (an emoji would look different on every phone). It points along +x, so the
+// caller turns it to follow the line. (0,0) is the middle of the rocket; `flicker` (0..1) makes the flame dance.
+function rocket(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, colour: string, flicker: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(1.5, 1.5);
+  // Flame
+  const len = 20 + flicker * 9;
+  const flame = ctx.createLinearGradient(-18, 0, -18 - len, 0);
+  flame.addColorStop(0, "#fff3b0"); flame.addColorStop(0.45, "#ffb02e"); flame.addColorStop(1, "rgba(255,90,40,0)");
+  ctx.fillStyle = flame;
+  ctx.shadowColor = "#ff9d2e"; ctx.shadowBlur = 18;
+  ctx.beginPath(); ctx.moveTo(-17, -5); ctx.quadraticCurveTo(-18 - len * 0.7, 0, -18 - len, 0); ctx.quadraticCurveTo(-18 - len * 0.7, 0, -17, 5); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  // Fins
+  ctx.fillStyle = colour;
+  ctx.beginPath(); ctx.moveTo(-18, -8); ctx.lineTo(-29, -17); ctx.lineTo(-6, -9); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-18, 8); ctx.lineTo(-29, 17); ctx.lineTo(-6, 9); ctx.closePath(); ctx.fill();
+  // Body
+  ctx.shadowColor = colour; ctx.shadowBlur = 16;
+  ctx.fillStyle = "#eef5ff";
+  ctx.beginPath(); ctx.moveTo(-19, -9); ctx.quadraticCurveTo(9, -14, 30, 0); ctx.quadraticCurveTo(9, 14, -19, 9); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  // Nose stripe and window
+  ctx.fillStyle = colour;
+  ctx.beginPath(); ctx.moveTo(19, -8); ctx.quadraticCurveTo(27, -4, 30, 0); ctx.quadraticCurveTo(27, 4, 19, 8); ctx.quadraticCurveTo(22, 0, 19, -8); ctx.fill();
+  ctx.fillStyle = "#0b1a33"; ctx.beginPath(); ctx.arc(5, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(5, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
 // A rounded "pill" label with a glowing edge. Returns nothing; draws it right-aligned at x.
 function chip(ctx: CanvasRenderingContext2D, text: string, right: number, baseline: number, colour: string) {
   ctx.save();
@@ -242,11 +274,22 @@ export function drawShareCard(
       ctx.beginPath(); ctx.arc(px(peak), py(pts[peak]), 16, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
-    ctx.save();
-    ctx.fillStyle = tone; ctx.shadowColor = tone; ctx.shadowBlur = 30;
-    ctx.beginPath(); ctx.arc(px(pts.length - 1), py(pts[pts.length - 1]), 12, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
+    if (!up) { // a down week ends in a plain dot: the rocket only flies when the week is up
+      ctx.save();
+      ctx.fillStyle = tone; ctx.shadowColor = tone; ctx.shadowBlur = 30;
+      ctx.beginPath(); ctx.arc(px(pts.length - 1), py(pts[pts.length - 1]), 12, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
     ctx.restore(); // the reveal clip
+
+    // The rocket rides the head of the line: it flies along it while the card opens, then parks at the end.
+    if (up) {
+      const f = Math.min(1, Math.max(0, e)) * (pts.length - 1);
+      const i = Math.min(pts.length - 2, Math.floor(f)), k = f - i;
+      const x0 = px(i), y0 = py(pts[i]), x1 = px(i + 1), y1 = py(pts[i + 1]);
+      const angle = Math.atan2(y1 - y0, x1 - x0);
+      rocket(ctx, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, angle, GREEN, prog < 1 ? 0.5 + 0.5 * Math.sin(prog * 60) : 0.4);
+    }
   }
 
   // Calendar heat map, Monday to Friday.
