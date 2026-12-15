@@ -287,3 +287,13 @@ body {
 .spark.down .area { fill: var(--red); }
 .stat-sub.vs.pos { color: var(--green); }
 .stat-sub.vs.neg { color: var(--red); }
+
+/* ---------- Chart cards (Daily P&L, Running total): title on the left, headline number on the right ---------- */
+.chart-card { padding: 18px 16px 14px; }
+.chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid #16294b; }
+.chart-sub { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.35; }
+.chart-stat { text-align: right; flex-shrink: 0; }
+.chart-num { display: block; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.chart-num.pos { color: var(--green); text-shadow: 0 0 18px rgba(61,255,139,.5); }
+.chart-num.neg { color: var(--red); text-shadow: 0 0 18px rgba(255,77,109,.45); }
+.chart-stat small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; }

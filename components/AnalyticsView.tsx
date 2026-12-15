@@ -297,13 +297,35 @@ export default function AnalyticsView() {
           </div>
           )}
 
-          {show("daily-chart") && <div className="card" style={{ marginBottom: 12 }}>
-            <div className="label">{barTitle}</div>
+          {show("daily-chart") && <div className="card chart-card" style={{ marginBottom: 12 }}>
+            <div className="chart-head">
+              <div>
+                <div className="label">{barTitle}</div>
+                <small className="chart-sub">
+                  {mode === "year" || mode === "all" ? "Green is profit, red is a loss" : "One bar per day. Green is profit, red is a loss"}
+                </small>
+              </div>
+              {summary.best && (
+                <div className="chart-stat">
+                  <span className={`chart-num ${cls(summary.best.value)}`}>{money(summary.best.value)}</span>
+                  <small>best day</small>
+                </div>
+              )}
+            </div>
             <BarChart bars={bars} />
           </div>}
 
-          {show("running-total") && <div className="card">
-            <div className="label">Running total</div>
+          {show("running-total") && <div className="card chart-card">
+            <div className="chart-head">
+              <div>
+                <div className="label">Running total</div>
+                <small className="chart-sub">Your profit building up, after commission</small>
+              </div>
+              <div className="chart-stat">
+                <span className={`chart-num ${cls(realNet)}`}>{money(realNet)}</span>
+                <small>so far</small>
+              </div>
+            </div>
             {mode === "month" && settings.monthlyTarget !== null ? (
               <>
                 <TargetEquityChart points={curve} target={settings.monthlyTarget} year={year} month={month} />
