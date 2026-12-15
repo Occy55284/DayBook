@@ -22,6 +22,25 @@ const WIN_EDGE = ["#145a31", "#1c8a49", "#25b45f", GREEN];
 const LOSS_FILL = ["#2a0f16", "#44151f", "#66202e", "#8a2a3d"];
 const LOSS_EDGE = ["#55202c", "#7a2c3d", "#a63a50", RED];
 
+// Colour themes for the card. `win` is the colour of profit (numbers, line, winning days); `accent` is the frame and date.
+// Losses stay red in every theme, so a bad day always looks like a bad day.
+export type ShareThemeId = "neon" | "cyber" | "gold" | "violet";
+export const SHARE_THEMES: { id: ShareThemeId; name: string; win: string; accent: string }[] = [
+  { id: "neon", name: "Neon", win: GREEN, accent: ACCENT },
+  { id: "cyber", name: "Cyber", win: "#38e8ff", accent: "#3b9eff" },
+  { id: "gold", name: "Gold", win: "#ffc83d", accent: "#ff9d2e" },
+  { id: "violet", name: "Violet", win: "#c58bff", accent: "#8b6bff" },
+];
+
+// Blend two #rrggbb colours: t=0 is all `a`, t=1 is all `b`.
+function mix(a: string, b: string, t: number): string {
+  const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  const c = [0, 1, 2].map((i) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+const rgba = (hex: string, a: number) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+
 const signedMoney = (n: number, currency: Currency) => `${n >= 0 ? "+" : "-"}${money(Math.abs(n), currency)}`;
 
 function spaced(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, gap: number, align: "left" | "right" | "center" = "left") {
@@ -46,7 +65,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 // A short "vibe" label for the period, picked from how it went.
-function vibeOf(m: ShareCardModel): { text: string; colour: string } {
+function vibeOf(m: ShareCardModel, GREEN: string, ACCENT: string): { text: string; colour: string } {
   if (m.tradedDays === 0) return { text: "", colour: MUTED };
   if (m.lossDays === 0 && m.winDays > 0) return { text: "PERFECT " + (m.kind === "week" ? "WEEK" : "MONTH"), colour: GREEN };
   if (m.net >= 0 && (m.winRate ?? 0) >= 60) return { text: "SOLID " + (m.kind === "week" ? "WEEK" : "MONTH"), colour: GREEN };
@@ -85,9 +104,16 @@ function chip(ctx: CanvasRenderingContext2D, text: string, right: number, baseli
 export function drawShareCard(
   ctx: CanvasRenderingContext2D,
   m: ShareCardModel,
-  opts: { hideAmounts: boolean; logo: CanvasImageSource | null; currency?: Currency }
+  opts: { hideAmounts: boolean; logo: CanvasImageSource | null; currency?: Currency; theme?: ShareThemeId; progress?: number }
 ) {
   const { hideAmounts, logo } = opts;
+  // These shadow the module-level colours on purpose: everything below picks up the chosen theme.
+  const th = SHARE_THEMES.find((t) => t.id === opts.theme) ?? SHARE_THEMES[0];
+  const GREEN = th.win, ACCENT = th.accent;
+  const WIN_FILL = [0.1, 0.2, 0.34, 0.55].map((t) => mix("#04100a", GREEN, t));
+  const WIN_EDGE = [0.2, 0.45, 0.72, 1].map((t) => mix("#04100a", GREEN, t));
+  const prog = opts.progress ?? 1;           // 0 = just opened, 1 = finished (what gets saved and shared)
+  const e = easeOut(prog);
   const currency = opts.currency ?? DEFAULT_CURRENCY;
   const sm = (n: number) => signedMoney(n, currency);
   const up = m.net >= 0;
@@ -102,12 +128,12 @@ export function drawShareCard(
   for (let p = 0; p <= CARD_W; p += 40) { ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, CARD_H); ctx.stroke(); }
   for (let p = 0; p <= CARD_H; p += 40) { ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(CARD_W, p); ctx.stroke(); }
   const glow = ctx.createRadialGradient(CARD_W / 2, 0, 0, CARD_W / 2, 0, 820);
-  glow.addColorStop(0, "rgba(59,158,255,0.22)");
-  glow.addColorStop(1, "rgba(59,158,255,0)");
+  glow.addColorStop(0, rgba(ACCENT, 0.22));
+  glow.addColorStop(1, rgba(ACCENT, 0));
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
   const tint = ctx.createRadialGradient(CARD_W / 2, 470, 0, CARD_W / 2, 470, 520);
-  tint.addColorStop(0, up ? "rgba(61,255,139,0.10)" : "rgba(255,77,109,0.10)");
+  tint.addColorStop(0, up ? rgba(GREEN, 0.10) : "rgba(255,77,109,0.10)");
   tint.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = tint;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
@@ -138,7 +164,7 @@ export function drawShareCard(
   ctx.font = `600 26px ${MONO}`;
   ctx.textAlign = "left";
   spaced(ctx, hideAmounts ? "// WIN RATE" : "// NET P&L", M, 262, 5);
-  const vibe = vibeOf(m);
+  const vibe = vibeOf(m, GREEN, ACCENT);
   if (vibe.text) chip(ctx, vibe.text, CARD_W - M, 262, vibe.colour);
   ctx.save();
   ctx.fillStyle = tone;
@@ -147,8 +173,9 @@ export function drawShareCard(
   ctx.textAlign = "left";
   let hero: string;
   let size: number;
-  if (hideAmounts) { hero = m.winRate === null ? "-" : `${Math.round(m.winRate)}%`; size = 148; }
-  else { hero = sm(m.net); size = hero.length > 10 ? 118 : 148; }
+  // The size comes from the finished number, so the text does not jump as it counts up.
+  if (hideAmounts) { hero = m.winRate === null ? "-" : `${Math.round(m.winRate * e)}%`; size = 148; }
+  else { hero = sm(m.net * e); size = sm(m.net).length > 10 ? 118 : 148; }
   ctx.font = `800 ${size}px ${MONO}`;
   ctx.fillText(hero, M - 4, 262 + size * 0.95);
   ctx.restore();
@@ -167,6 +194,8 @@ export function drawShareCard(
   // The line starts at zero, so even one or two trading days make a proper climb (or dip).
   const pts = m.curve.length ? [0, ...m.curve] : [];
   if (pts.length >= 2) {
+    ctx.save();
+    if (prog < 1) { ctx.beginPath(); ctx.rect(0, 0, cx0 + (cx1 - cx0) * e, CARD_H); ctx.clip(); } // the line draws in from the left
     const top = Math.max(0, ...pts), bottom = Math.min(0, ...pts), span = top - bottom || 1;
     const px = (i: number) => cx0 + (i / (pts.length - 1)) * (cx1 - cx0);
     const py = (v: number) => cy0 + ((top - v) / span) * (cy1 - cy0);
@@ -183,7 +212,7 @@ export function drawShareCard(
     trace();
     ctx.lineTo(px(pts.length - 1), py(0)); ctx.lineTo(px(0), py(0)); ctx.closePath();
     const fade = ctx.createLinearGradient(0, cy0, 0, cy1);
-    fade.addColorStop(0, up ? "rgba(61,255,139,0.30)" : "rgba(255,77,109,0.30)");
+    fade.addColorStop(0, up ? rgba(GREEN, 0.30) : "rgba(255,77,109,0.30)");
     fade.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = fade;
     ctx.fill();
@@ -217,6 +246,7 @@ export function drawShareCard(
     ctx.fillStyle = tone; ctx.shadowColor = tone; ctx.shadowBlur = 30;
     ctx.beginPath(); ctx.arc(px(pts.length - 1), py(pts[pts.length - 1]), 12, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
+    ctx.restore(); // the reveal clip
   }
 
   // Calendar heat map, Monday to Friday.
@@ -233,8 +263,18 @@ export function drawShareCard(
   m.rows.forEach((cells, r) => {
     cells.forEach((cell, c) => {
       if (!cell) return;
-      const x = gx + c * (colW + gap), y = gridTop + r * (rowH + gap);
-      roundRect(ctx, x, y, colW, rowH, 8);
+      const x = gx + c * (colW + gap), y0 = gridTop + r * (rowH + gap);
+      // On a week card the day bars grow up from the bottom, one after another, while the card opens.
+      const g = week && cell.value !== null ? easeOut(prog * 1.72 - c * 0.18) : 1; // Friday starts last but still finishes at progress 1
+      const grow = prog < 1 && g < 1;
+      if (grow) {
+        roundRect(ctx, x, y0, colW, rowH, 8);
+        ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = "#16294b"; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+      }
+      const y = grow ? y0 + rowH * (1 - g) : y0;
+      const hh = grow ? Math.max(0, rowH * g) : rowH;
+      if (grow && hh < 12) return;
+      roundRect(ctx, x, y, colW, hh, 8);
       if (cell.value === null || cell.level === null) {
         ctx.save();
         ctx.setLineDash([6, 6]);
@@ -255,8 +295,9 @@ export function drawShareCard(
         ctx.fill();
         ctx.restore();
         ctx.strokeStyle = (win ? WIN_EDGE : LOSS_EDGE)[i]; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = win ? "#c8ffdf" : "#ffd0d8";
+        ctx.fillStyle = win ? mix(GREEN, "#ffffff", 0.78) : "#ffd0d8";
       }
+      if (grow) return; // the numbers appear once the bar has finished growing
       ctx.textAlign = "left";
       if (!week) {
         ctx.font = `700 24px ${MONO}`;
