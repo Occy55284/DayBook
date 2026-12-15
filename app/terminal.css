@@ -107,6 +107,28 @@ body {
 .privacy-btn:hover, .privacy-btn:focus-visible { color: var(--accent); border-color: var(--accent); }
 .privacy-btn.on { color: var(--accent); border-color: var(--accent); box-shadow: 0 0 16px rgba(var(--accent-rgb),.35); background: rgba(var(--accent-rgb),.08); }
 
+/* Monthly target: a glowing progress ring (fills clockwise from the top) with a pace tick */
+.tr-row { display: flex; align-items: center; gap: 18px; }
+.tr-ring { position: relative; width: 108px; height: 108px; flex: none; --ring: var(--accent); --ring-rgb: var(--accent-rgb); }
+.tr-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.tr-track { fill: none; stroke: #16294b; stroke-width: 10; }
+.tr-fill { fill: none; stroke: var(--ring); stroke-width: 10; stroke-linecap: round; filter: drop-shadow(0 0 7px rgba(var(--ring-rgb), .75)); animation: ringFill 1.1s cubic-bezier(.2,.8,.2,1) both; }
+.tr-pace { stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: .9; }
+.tr-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 25px; font-weight: 800; letter-spacing: -0.02em; text-shadow: 0 0 14px rgba(var(--ring-rgb), .6); }
+.tr-text { min-width: 0; flex: 1; }
+.tr-text .target-line { font-size: 24px; line-height: 1.15; }
+.tr-text .target-line .muted { display: block; font-size: 15px; margin-top: 2px; }
+.tr-status { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.tr-key { color: #4a6285; }
+.tr-reached .tr-ring, .tr-onTrack .tr-ring { --ring: var(--green); --ring-rgb: 61, 255, 139; }
+.tr-behind .tr-ring { --ring: #fbbf24; --ring-rgb: 251, 191, 36; }
+.tr-missed .tr-ring { --ring: var(--red); --ring-rgb: 255, 77, 109; }
+.tr-reached .tr-fill { filter: drop-shadow(0 0 12px rgba(61,255,139,.95)); }
+.tr-ring.masked .tr-fill { stroke: rgba(127,151,184,.55); stroke-dasharray: 3 9; filter: none; animation: none; }
+.tr-ring.masked .tr-pct { text-shadow: none; color: var(--muted); }
+@keyframes ringFill { from { stroke-dashoffset: var(--c); } to { stroke-dashoffset: var(--off); } }
+@media (prefers-reduced-motion: reduce) { .tr-fill { animation: none; } }
+
 /* In privacy mode the target bar shows no progress: a plain hatched strip */
 .bar.masked i { background: repeating-linear-gradient(90deg, rgba(127,151,184,.55) 0 7px, transparent 7px 11px); box-shadow: none; }
 
