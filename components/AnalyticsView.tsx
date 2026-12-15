@@ -63,11 +63,6 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
           <stop offset="100%" stopColor="#b3203d" />
         </linearGradient>
       </defs>
-      {/* faint guide lines behind the bars: top, middle and bottom of the chart */}
-      {[0, 0.5, 1].map((f) => (
-        <line key={f} x1={PAD.left} x2={W - PAD.right} y1={padTop + f * plotH} y2={padTop + f * plotH}
-          stroke="#16294b" strokeWidth="1" strokeDasharray="2 5" />
-      ))}
       <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="#2f4670" strokeWidth="1" />
       {bars.map((b, i) => {
         const cx = PAD.left + slot * i + slot / 2;
@@ -145,12 +140,8 @@ function EquityChart({ points }: { points: { key: string; value: number }[] }) {
           <stop offset="100%" stopColor={colour} stopOpacity="0" />
         </linearGradient>
       </defs>
-      {[0.25, 0.5, 0.75].map((f) => (
-        <line key={f} x1={PAD.left} x2={W - PAD.right} y1={PAD.top + f * PLOT_H} y2={PAD.top + f * PLOT_H} stroke="#16294b" strokeWidth="1" strokeDasharray="2 5" />
-      ))}
-      <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="#2a3441" strokeWidth="1" strokeDasharray="4 4" />
+      <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="#2f4670" strokeWidth="1" />
       <path className="eq-area" d={area} fill="url(#eqfade)" />
-      <line className="eq-area" x1={x(points.length - 1)} x2={x(points.length - 1)} y1={y(last.value)} y2={y(0)} stroke={colour} strokeWidth="1" strokeDasharray="2 3" strokeOpacity="0.6" />
       <path className="eq-line" pathLength={1} style={{ color: colour }} d={line} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       <LiveDot cx={x(points.length - 1)} cy={y(last.value)} colour={colour} />
       <text x={PAD.left} y={H - 6} fontSize="11" fill="var(--muted)">{shortDate(points[0].key)}</text>
@@ -190,12 +181,8 @@ export function TargetEquityChart({ points, target, year, month }: {
           <stop offset="100%" stopColor={colour} stopOpacity="0" />
         </linearGradient>
       </defs>
-      {[0.25, 0.5, 0.75].map((f) => (
-        <line key={f} x1={x(0)} x2={x(1)} y1={TOP + f * plotH} y2={TOP + f * plotH} stroke="#16294b" strokeWidth="1" strokeDasharray="2 5" />
-      ))}
-      <line x1={x(0)} x2={x(1)} y1={y(0)} y2={y(0)} stroke="#2a3441" strokeWidth="1" strokeDasharray="4 4" />
+      <line x1={x(0)} x2={x(1)} y1={y(0)} y2={y(0)} stroke="#2f4670" strokeWidth="1" />
       <path className="eq-area" d={area} fill="url(#eqfade2)" />
-      <line className="eq-area" x1={x(last.x)} x2={x(last.x)} y1={y(last.y)} y2={y(0)} stroke={colour} strokeWidth="1" strokeDasharray="2 3" strokeOpacity="0.6" />
       <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(target)} stroke="#fbbf24" strokeWidth="1.8" strokeDasharray="5 4" strokeOpacity="0.9" />
       <circle cx={x(1)} cy={y(target)} r="3.5" fill="#fbbf24" />
       <text x={x(1)} y={y(target) - 8} textAnchor="end" fontSize="11" fontWeight="700" fill="#fbbf24">Target {moneyCompact(target)}</text>
