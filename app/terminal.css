@@ -176,7 +176,13 @@ body {
 .share-modal { max-height: 94dvh; overflow-y: auto; }
 .share-preview { display: block; width: 100%; max-width: 330px; height: auto; margin: 0 auto 12px; border-radius: 4px; box-shadow: 0 0 30px rgba(var(--accent-rgb), .25); }
 .share-toggle { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; padding: 4px 0; }
-.share-toggle input { width: 22px; height: 22px; flex: none; accent-color: var(--accent); }
+/* A glowing switch instead of the plain tick box. The real checkbox stays (for keyboards and screen readers). */
+.share-toggle input { appearance: none; -webkit-appearance: none; flex: none; width: 48px; height: 28px; border-radius: 14px; position: relative; cursor: pointer;
+  background: #0b1424; border: 2px solid #2a3b5c; transition: background .2s, border-color .2s, box-shadow .2s; }
+.share-toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #7f97b8; transition: transform .2s, background .2s; }
+.share-toggle input:checked { background: rgba(59,158,255,.25); border-color: var(--accent); box-shadow: 0 0 14px rgba(59,158,255,.55); }
+.share-toggle input:checked::after { transform: translateX(20px); background: var(--accent); }
+.share-toggle input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* Week list: right-hand meter fills the space between the amount and the arrow */
 .weekrow.day .v { flex: 0 0 auto; min-width: 104px; }

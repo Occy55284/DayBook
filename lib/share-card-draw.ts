@@ -45,6 +45,43 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
+// A short "vibe" label for the period, picked from how it went.
+function vibeOf(m: ShareCardModel): { text: string; colour: string } {
+  if (m.tradedDays === 0) return { text: "", colour: MUTED };
+  if (m.lossDays === 0 && m.winDays > 0) return { text: "PERFECT " + (m.kind === "week" ? "WEEK" : "MONTH"), colour: GREEN };
+  if (m.net >= 0 && (m.winRate ?? 0) >= 60) return { text: "SOLID " + (m.kind === "week" ? "WEEK" : "MONTH"), colour: GREEN };
+  if (m.net >= 0) return { text: "IN THE GREEN", colour: GREEN };
+  if (m.winDays === 0) return { text: "TOUGH " + (m.kind === "week" ? "WEEK" : "MONTH"), colour: RED };
+  return { text: "COOL-DOWN", colour: ACCENT };
+}
+
+// How many green days in a row, counting back from the latest logged day.
+function greenStreak(m: ShareCardModel): number {
+  const logged = m.rows.flat().filter((c) => c && c.value !== null) as { value: number }[];
+  let n = 0;
+  for (let i = logged.length - 1; i >= 0 && logged[i].value > 0; i--) n++;
+  return n;
+}
+
+// A rounded "pill" label with a glowing edge. Returns nothing; draws it right-aligned at x.
+function chip(ctx: CanvasRenderingContext2D, text: string, right: number, baseline: number, colour: string) {
+  ctx.save();
+  ctx.font = `700 24px ${MONO}`;
+  const gap = 3;
+  const w = [...text].reduce((a, c) => a + ctx.measureText(c).width + gap, -gap) + 40;
+  const h = 46, x = right - w, y = baseline - 32;
+  roundRect(ctx, x, y, w, h, h / 2);
+  ctx.fillStyle = "rgba(255,255,255,0.04)";
+  ctx.shadowColor = colour; ctx.shadowBlur = 18;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = colour; ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = colour;
+  spaced(ctx, text, x + w / 2, baseline, gap, "center");
+  ctx.restore();
+}
+
 export function drawShareCard(
   ctx: CanvasRenderingContext2D,
   m: ShareCardModel,
@@ -101,6 +138,8 @@ export function drawShareCard(
   ctx.font = `600 26px ${MONO}`;
   ctx.textAlign = "left";
   spaced(ctx, hideAmounts ? "// WIN RATE" : "// NET P&L", M, 262, 5);
+  const vibe = vibeOf(m);
+  if (vibe.text) chip(ctx, vibe.text, CARD_W - M, 262, vibe.colour);
   ctx.save();
   ctx.fillStyle = tone;
   ctx.shadowColor = tone;
@@ -120,11 +159,16 @@ export function drawShareCard(
     M, 262 + size * 0.95 + 54
   );
 
+  const streak = greenStreak(m);
+  if (streak >= 3) chip(ctx, `${streak}-DAY GREEN STREAK`, CARD_W - M, 262 + size * 0.95 + 54, GREEN);
+
   // Running-total curve.
   const cy0 = 520, cy1 = 700, cx0 = M, cx1 = CARD_W - M;
-  if (m.curve.length >= 2) {
-    const top = Math.max(0, ...m.curve), bottom = Math.min(0, ...m.curve), span = top - bottom || 1;
-    const px = (i: number) => cx0 + (i / (m.curve.length - 1)) * (cx1 - cx0);
+  // The line starts at zero, so even one or two trading days make a proper climb (or dip).
+  const pts = m.curve.length ? [0, ...m.curve] : [];
+  if (pts.length >= 2) {
+    const top = Math.max(0, ...pts), bottom = Math.min(0, ...pts), span = top - bottom || 1;
+    const px = (i: number) => cx0 + (i / (pts.length - 1)) * (cx1 - cx0);
     const py = (v: number) => cy0 + ((top - v) / span) * (cy1 - cy0);
     ctx.save();
     ctx.setLineDash([10, 10]);
@@ -134,10 +178,10 @@ export function drawShareCard(
     ctx.restore();
     const trace = () => {
       ctx.beginPath();
-      m.curve.forEach((v, i) => (i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v))));
+      pts.forEach((v, i) => (i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v))));
     };
     trace();
-    ctx.lineTo(px(m.curve.length - 1), py(0)); ctx.lineTo(px(0), py(0)); ctx.closePath();
+    ctx.lineTo(px(pts.length - 1), py(0)); ctx.lineTo(px(0), py(0)); ctx.closePath();
     const fade = ctx.createLinearGradient(0, cy0, 0, cy1);
     fade.addColorStop(0, up ? "rgba(61,255,139,0.30)" : "rgba(255,77,109,0.30)");
     fade.addColorStop(1, "rgba(0,0,0,0)");
@@ -148,8 +192,30 @@ export function drawShareCard(
     ctx.strokeStyle = tone; ctx.lineWidth = 6; ctx.lineJoin = "round"; ctx.lineCap = "round";
     ctx.shadowColor = tone; ctx.shadowBlur = 24;
     ctx.stroke();
-    ctx.fillStyle = tone;
-    ctx.beginPath(); ctx.arc(px(m.curve.length - 1), py(m.curve[m.curve.length - 1]), 11, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // A small dot on each logged day (skipped on long months, where they would crowd).
+    if (pts.length <= 12) {
+      ctx.save();
+      ctx.fillStyle = "#03060d"; ctx.strokeStyle = tone; ctx.lineWidth = 4;
+      for (let i = 1; i < pts.length - 1; i++) {
+        ctx.beginPath(); ctx.arc(px(i), py(pts[i]), 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // The peak gets a glowing ring, and the latest point a solid dot.
+    const peak = pts.indexOf(Math.max(...pts));
+    if (peak > 0 && peak < pts.length - 1) {
+      ctx.save();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
+      ctx.shadowColor = tone; ctx.shadowBlur = 30;
+      ctx.beginPath(); ctx.arc(px(peak), py(pts[peak]), 16, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.fillStyle = tone; ctx.shadowColor = tone; ctx.shadowBlur = 30;
+    ctx.beginPath(); ctx.arc(px(pts.length - 1), py(pts[pts.length - 1]), 12, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
@@ -175,6 +241,12 @@ export function drawShareCard(
         ctx.strokeStyle = "#16294b"; ctx.lineWidth = 2; ctx.stroke();
         ctx.restore();
         ctx.fillStyle = "#33496e";
+        if (week) {
+          // A day with nothing logged (e.g. still to come): a quiet dash so the card does not look unfinished.
+          ctx.font = `700 40px ${MONO}`;
+          ctx.textAlign = "center";
+          ctx.fillText("—", x + colW / 2, y + rowH / 2 + 14);
+        }
       } else {
         const i = cell.level - 1, win = cell.value >= 0;
         ctx.save();
