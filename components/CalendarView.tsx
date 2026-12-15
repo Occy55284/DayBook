@@ -346,28 +346,28 @@ export default function CalendarView() {
         <>
           {weekVibe && (
             <div className={`week-hero ${weekVibe.tone}`}>
-              <div className="wh-top">
-                <span className={`wh-vibe ${weekVibe.tone}`}>{weekVibe.text}</span>
-                <span className="wh-rate"><b>{Math.round((summary.wins / (summary.wins + summary.losses)) * 100)}%</b> win rate</span>
-              </div>
-              {/* Mini chart: one bar per day, wins grow up from the middle line, losses grow down. Key = week, so it replays when you change week. */}
-              <div className="wh-bars" key={toKey(monday)} role="img"
-                aria-label={`Daily results: ${weekDays(monday).map((d, i) => `${TRADING_DAYS[i]} ${trades[toKey(d)] === undefined ? "none" : trades[toKey(d)] >= 0 ? "win" : "loss"}`).join(", ")}`}>
-                {weekDays(monday).map((d, i) => {
-                  const k = toKey(d), v = trades[k];
-                  const h = v === undefined || v === 0 ? 0 : privacy.hidden || !(heatMax > 0) ? 30 : Math.max(8, Math.round((Math.abs(v) / heatMax) * 50));
-                  return (
-                    <div key={k} className={`wh-col ${k === todayKey ? "today" : ""}`} style={{ ["--i" as string]: i }}>
-                      <span className={`wh-track ${v === undefined ? "empty" : ""}`}>
-                        {v !== undefined && <i className={v >= 0 ? "win" : "loss"} style={{ height: `${h}%` }} />}
+              <div className="wh-label">// {weekVibe.text}</div>
+              <div className="wh-main">
+                <div className="wh-big">
+                  <span className={`wh-num ${weekVibe.tone}`}>{summary.wins}<em>/{tradedThisWeek}</em></span>
+                  <small>{summary.wins === 1 ? "green day" : "green days"}</small>
+                </div>
+                {/* Five dots, one per day: green win, red loss, empty ring = nothing entered. Key = week, so they pop in again when you change week. */}
+                <div className="wh-dots" key={toKey(monday)} role="img"
+                  aria-label={`Daily results: ${weekDays(monday).map((d, i) => `${TRADING_DAYS[i]} ${trades[toKey(d)] === undefined ? "none" : trades[toKey(d)] > 0 ? "win" : trades[toKey(d)] < 0 ? "loss" : "flat"}`).join(", ")}`}>
+                  {weekDays(monday).map((d, i) => {
+                    const k = toKey(d), v = trades[k];
+                    return (
+                      <span key={k} className={`wh-dot ${k === todayKey ? "today" : ""}`} style={{ ["--i" as string]: i }}>
+                        <i className={v === undefined ? "none" : v > 0 ? "win" : v < 0 ? "loss" : "flat"} />
+                        <small>{TRADING_DAYS[i][0]}</small>
                       </span>
-                      <small>{TRADING_DAYS[i]}</small>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
               <div className="wh-foot">
-                <span><b className="pos">{summary.wins}</b> {summary.wins === 1 ? "win" : "wins"} · <b className="neg">{summary.losses}</b> {summary.losses === 1 ? "loss" : "losses"}</span>
+                <span><b>{Math.round((summary.wins / (summary.wins + summary.losses)) * 100)}%</b> win rate</span>
                 {summary.best && <span>Best <b className="pos">{TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.best!.key)]} {money(summary.best.value)}</b></span>}
                 {summary.worst && <span>Worst <b className="neg">{TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.worst!.key)]} {money(summary.worst.value)}</b></span>}
               </div>
