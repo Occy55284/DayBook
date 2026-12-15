@@ -15,6 +15,7 @@ import { heatLevel, maxAbsOf } from "@/lib/heat";
 import Money from "./Money";
 import { useCurrencySymbol, useFmt, usePrivacy } from "./Privacy";
 import BubbleView from "./BubbleView";
+import PeriodHero from "./PeriodHero";
 import type { BubbleItem } from "./BubbleView";
 import TargetCard from "./TargetCard";
 import { useData } from "./DataProvider";
@@ -24,6 +25,8 @@ type Mode = "week" | "month" | "year" | "all";
 type DayMap = Record<string, number>;
 // What the pop-up is editing: a trading day (profit + lot size) or a Sunday's commission.
 type Editing = { key: string; kind: "day" | "commission" } | null;
+// win / loss / flat (exactly 0) / none (nothing entered): what a result dot shows.
+const resultState = (v: number | undefined): "win" | "loss" | "flat" | "none" => (v === undefined ? "none" : v > 0 ? "win" : v < 0 ? "loss" : "flat");
 const cls = (n: number | undefined) => (n === undefined ? "" : n >= 0 ? "pos" : "neg");
 const LOT_CHOICES = [0.01, 0.02, 0.03, 0.04, 0.05];
 const shortDate = (key: string) =>
@@ -268,6 +271,17 @@ export default function CalendarView() {
   const weekComm = commissions[sundayKey];
   const summary = weekSummary(trades, weekDays(monday).map(toKey));
   const weekVibe = periodVibe("week", summary.wins, summary.losses, total);
+  // The same facts for the month on screen: one dot per calendar week, coloured by how that week's days added up.
+  const monthRows = mode === "month" ? monthGrid(year, month).map((row) => row.filter((d): d is Date => d !== null)) : [];
+  const monthSummary = weekSummary(trades, monthRows.flat().map(toKey));
+  const monthVibe = periodVibe("month", monthSummary.wins, monthSummary.losses, total);
+  const monthTraded = monthRows.flat().filter((d) => trades[toKey(d)] !== undefined).length;
+  const monthDots = monthRows.map((days, r) => {
+    const vals = days.map((d) => trades[toKey(d)]).filter((v): v is number => v !== undefined);
+    const net = vals.reduce((a, v) => a + v, 0);
+    return { key: `w${r}`, label: `W${r + 1}`, state: vals.length === 0 ? ("none" as const) : resultState(net), today: days.some((d) => toKey(d) === todayKey) };
+  });
+  const dayText = (key: string, value: number) => `${shortDate(key)} ${money(value)}`;
   const tradedThisWeek = weekDays(monday).filter((d) => trades[toKey(d)] !== undefined).length;
   const commPct = weekComm === undefined ? null : commissionShare(weekComm, weekNetBeforeSunday(trades, sundayKey));
   const weekBubbles: BubbleItem[] = [
@@ -345,33 +359,20 @@ export default function CalendarView() {
       {mode === "week" && weekView === "list" && (
         <>
           {weekVibe && (
-            <div className={`week-hero ${weekVibe.tone}`}>
-              <div className="wh-label">// {weekVibe.text}</div>
-              <div className="wh-main">
-                <div className="wh-big">
-                  <span className={`wh-num ${weekVibe.tone}`}>{summary.wins}<em>/{tradedThisWeek}</em></span>
-                  <small>{summary.wins === 1 ? "green day" : "green days"}</small>
-                </div>
-                {/* Five dots, one per day: green win, red loss, empty ring = nothing entered. Key = week, so they pop in again when you change week. */}
-                <div className="wh-dots" key={toKey(monday)} role="img"
-                  aria-label={`Daily results: ${weekDays(monday).map((d, i) => `${TRADING_DAYS[i]} ${trades[toKey(d)] === undefined ? "none" : trades[toKey(d)] > 0 ? "win" : trades[toKey(d)] < 0 ? "loss" : "flat"}`).join(", ")}`}>
-                  {weekDays(monday).map((d, i) => {
-                    const k = toKey(d), v = trades[k];
-                    return (
-                      <span key={k} className={`wh-dot ${k === todayKey ? "today" : ""}`} style={{ ["--i" as string]: i }}>
-                        <i className={v === undefined ? "none" : v > 0 ? "win" : v < 0 ? "loss" : "flat"} />
-                        <small>{TRADING_DAYS[i][0]}</small>
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="wh-foot">
-                <span><b>{Math.round((summary.wins / (summary.wins + summary.losses)) * 100)}%</b> win rate</span>
-                {summary.best && <span>Best <b className="pos">{TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.best!.key)]} {money(summary.best.value)}</b></span>}
-                {summary.worst && <span>Worst <b className="neg">{TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.worst!.key)]} {money(summary.worst.value)}</b></span>}
-              </div>
-            </div>
+            <PeriodHero
+              vibe={weekVibe}
+              wins={summary.wins}
+              losses={summary.losses}
+              traded={tradedThisWeek}
+              resetKey={toKey(monday)}
+              dots={weekDays(monday).map((d, i) => {
+                const k = toKey(d), v = trades[k];
+                return { key: k, label: TRADING_DAYS[i][0], state: resultState(v), today: k === todayKey };
+              })}
+              dotsLabel={`Daily results: ${weekDays(monday).map((d, i) => `${TRADING_DAYS[i]} ${resultState(trades[toKey(d)])}`).join(", ")}`}
+              best={summary.best ? `${TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.best!.key)]} ${money(summary.best.value)}` : undefined}
+              worst={summary.worst ? `${TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.worst!.key)]} ${money(summary.worst.value)}` : undefined}
+            />
           )}
           {weekDays(monday).map((d, i) => {
             const k = toKey(d);
@@ -445,6 +446,20 @@ export default function CalendarView() {
           <button type="button" className={monthView === "grid" ? "on" : ""} aria-pressed={monthView === "grid"} onClick={() => chooseMonthView("grid")}>Grid</button>
           <button type="button" className={monthView === "bubbles" ? "on" : ""} aria-pressed={monthView === "bubbles"} onClick={() => chooseMonthView("bubbles")}>Bubbles</button>
         </div>
+      )}
+
+      {mode === "month" && monthVibe && (
+        <PeriodHero
+          vibe={monthVibe}
+          wins={monthSummary.wins}
+          losses={monthSummary.losses}
+          traded={monthTraded}
+          resetKey={monthPrefix}
+          dots={monthDots}
+          dotsLabel={`Weekly results: ${monthDots.map((d) => `${d.label} ${d.state}`).join(", ")}`}
+          best={monthSummary.best ? dayText(monthSummary.best.key, monthSummary.best.value) : undefined}
+          worst={monthSummary.worst ? dayText(monthSummary.worst.key, monthSummary.worst.value) : undefined}
+        />
       )}
 
       {mode === "month" && monthView === "bubbles" && (
