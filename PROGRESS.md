@@ -2,6 +2,37 @@
 
 Newest entry first.
 
+## 2026-12-15 — Jazzed-up cards: share card, Week and Month hero cards, target progress ring
+**Why:** the customer wanted the share card and the Calendar cards to look more exciting. Done in small steps, each as its own pull request, with the customer trying each one on a phone before the next (#70 to #76).
+
+**Done**
+- **Share card** (`lib/share-card-draw.ts`, `components/ShareMonthCard.tsx`, `app/terminal.css`):
+  - A "vibe" tag by the main number (PERFECT / SOLID WEEK, IN THE GREEN, COOL-DOWN, TOUGH WEEK) and a "N-DAY GREEN STREAK" badge from 3 green days in a row.
+  - The running-total line now starts at 0, with a dot per day, a ring on the peak, and a small drawn rocket riding the end on an up week (a down week keeps a plain red dot).
+  - Empty days show a quiet dash. The "Hide amounts" tick box is now a glowing switch.
+  - Four colour themes (Neon, Cyber, Gold, Violet), remembered on the device (`localStorage` key `daybook-share-theme`). Losses stay red in every theme.
+  - Intro animation when the pop-up opens: the number counts up, the line draws in, the day bars grow. Tap the preview to replay. Save and Share always give the finished card. Off for people who ask their device for less motion.
+- **Calendar, Week list and Month views** (`components/PeriodHero.tsx` new, `components/CalendarView.tsx`): a minimal hero card.
+  A quiet `// SOLID WEEK` label, one big green-days number (e.g. 4/5), a row of result dots (one per day for a week, one per calendar week for a month; green, red, or a dashed ring for nothing yet; today ringed) and one line with win rate and best / worst day.
+  The dots show win or loss only, so nothing sensitive shows in privacy mode. (The first version had mini bars; the customer preferred the simpler dots.)
+- **Week day rows:** today's row pulses gently, the best day gets a star (once 2+ days are entered), future empty days say "Upcoming".
+- **Monthly target** (`components/TargetCard.tsx`): the flat bar is now a glowing progress ring that fills clockwise. Green = on track / reached, amber = behind pace, red = missed, blue = not started. A white tick marks where you should be by now (`targetPaceFraction` in `lib/target.ts`). In privacy mode it is a plain dotted circle.
+- `lib/week.ts`: new `periodVibe`, shared by the share card and the Calendar hero so the wording always agrees. Tests: 7 new (330 in total). Typecheck and tests pass.
+
+**Notes**
+- No data or database changes.
+- Checked with drawn pictures / static copies of the real components; not tried against a real signed-in account from here. The customer looked at each pull request's Vercel preview.
+- There is only a monthly target, so the ring is on the Month view only. A weekly target would need a new setting.
+- Pull requests #70 and the first one were aimed at `main` by mistake; `main` is an old branch. The real branch is `claude/friendly-wright-7vw21q`.
+
+**Next (ideas, not started)**
+- Confetti on a green week or when the target is reached.
+- Story (9:16) / Square size toggle for the share card.
+- A rank title ("Rookie to Legend") and the rocket on the hero cards.
+- The same hero card for the Year view.
+
+---
+
 ## 2026-12-14 — Statistics: removed the two notes under the weekday table
 **Why:** the customer asked to remove the wording ("Trading results before commission..." and "Some weekdays have fewer than 8 logged days...").
 
