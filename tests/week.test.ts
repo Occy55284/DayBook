@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commissionShare, weekSummary, winStreakAt } from "@/lib/week";
+import { commissionShare, periodVibe, weekSummary, winStreakAt } from "@/lib/week";
 
 describe("weekSummary", () => {
   const keys = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"];
@@ -50,5 +50,25 @@ describe("commissionShare", () => {
   it("is null when the week had no profit", () => {
     expect(commissionShare(45, 0)).toBeNull();
     expect(commissionShare(45, -20)).toBeNull();
+  });
+});
+
+describe("periodVibe", () => {
+  it("has no vibe when nothing was won or lost", () => {
+    expect(periodVibe("week", 0, 0, 0)).toBeNull();
+  });
+  it("calls a week with no losses perfect", () => {
+    expect(periodVibe("week", 3, 0, 120)).toEqual({ text: "PERFECT WEEK", tone: "win" });
+    expect(periodVibe("month", 5, 0, 300)).toEqual({ text: "PERFECT MONTH", tone: "win" });
+  });
+  it("calls a profitable week with a high win rate solid", () => {
+    expect(periodVibe("week", 4, 1, 90)?.text).toBe("SOLID WEEK");
+  });
+  it("calls a small profit with a low win rate in the green", () => {
+    expect(periodVibe("week", 2, 3, 10)).toEqual({ text: "IN THE GREEN", tone: "win" });
+  });
+  it("calls a losing week with some wins a cool-down, and with no wins tough", () => {
+    expect(periodVibe("week", 2, 3, -40)).toEqual({ text: "COOL-DOWN", tone: "cool" });
+    expect(periodVibe("week", 0, 3, -40)).toEqual({ text: "TOUGH WEEK", tone: "loss" });
   });
 });

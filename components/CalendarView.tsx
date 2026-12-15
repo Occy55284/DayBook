@@ -10,7 +10,7 @@ import { balanceBefore, capitalOn, commissionPreview, dayPreview } from "@/lib/b
 import { lotStep } from "@/lib/lots";
 import { PREVIOUS_LABEL, periodNet, previousAnchor, runningSeries } from "@/lib/period";
 import Sparkline from "./Sparkline";
-import { STREAK_MIN, commissionShare, weekSummary, winStreakAt } from "@/lib/week";
+import { STREAK_MIN, commissionShare, periodVibe, weekSummary, winStreakAt } from "@/lib/week";
 import { heatLevel, maxAbsOf } from "@/lib/heat";
 import Money from "./Money";
 import { useCurrencySymbol, useFmt, usePrivacy } from "./Privacy";
@@ -267,6 +267,8 @@ export default function CalendarView() {
 
   const weekComm = commissions[sundayKey];
   const summary = weekSummary(trades, weekDays(monday).map(toKey));
+  const weekVibe = periodVibe("week", summary.wins, summary.losses, total);
+  const tradedThisWeek = weekDays(monday).filter((d) => trades[toKey(d)] !== undefined).length;
   const commPct = weekComm === undefined ? null : commissionShare(weekComm, weekNetBeforeSunday(trades, sundayKey));
   const weekBubbles: BubbleItem[] = [
     ...weekDays(monday).map((d) => ({ key: toKey(d), value: trades[toKey(d)] ?? null, kind: "day" as const })),
@@ -342,13 +344,33 @@ export default function CalendarView() {
 
       {mode === "week" && weekView === "list" && (
         <>
-          {(summary.wins > 0 || summary.losses > 0) && (
-            <div className="week-summary">
-              <span className="ws-count">
-                <b className="pos">{summary.wins}</b> {summary.wins === 1 ? "win" : "wins"} · <b className="neg">{summary.losses}</b> {summary.losses === 1 ? "loss" : "losses"}
-              </span>
-              {summary.best && <span className="ws-day">Best <b className="pos">{TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.best!.key)]} {money(summary.best.value)}</b></span>}
-              {summary.worst && <span className="ws-day">Worst <b className="neg">{TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.worst!.key)]} {money(summary.worst.value)}</b></span>}
+          {weekVibe && (
+            <div className={`week-hero ${weekVibe.tone}`}>
+              <div className="wh-top">
+                <span className={`wh-vibe ${weekVibe.tone}`}>{weekVibe.text}</span>
+                <span className="wh-rate"><b>{Math.round((summary.wins / (summary.wins + summary.losses)) * 100)}%</b> win rate</span>
+              </div>
+              {/* Mini chart: one bar per day, wins grow up from the middle line, losses grow down. Key = week, so it replays when you change week. */}
+              <div className="wh-bars" key={toKey(monday)} role="img"
+                aria-label={`Daily results: ${weekDays(monday).map((d, i) => `${TRADING_DAYS[i]} ${trades[toKey(d)] === undefined ? "none" : trades[toKey(d)] >= 0 ? "win" : "loss"}`).join(", ")}`}>
+                {weekDays(monday).map((d, i) => {
+                  const k = toKey(d), v = trades[k];
+                  const h = v === undefined || v === 0 ? 0 : privacy.hidden || !(heatMax > 0) ? 30 : Math.max(8, Math.round((Math.abs(v) / heatMax) * 50));
+                  return (
+                    <div key={k} className={`wh-col ${k === todayKey ? "today" : ""}`} style={{ ["--i" as string]: i }}>
+                      <span className={`wh-track ${v === undefined ? "empty" : ""}`}>
+                        {v !== undefined && <i className={v >= 0 ? "win" : "loss"} style={{ height: `${h}%` }} />}
+                      </span>
+                      <small>{TRADING_DAYS[i]}</small>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="wh-foot">
+                <span><b className="pos">{summary.wins}</b> {summary.wins === 1 ? "win" : "wins"} · <b className="neg">{summary.losses}</b> {summary.losses === 1 ? "loss" : "losses"}</span>
+                {summary.best && <span>Best <b className="pos">{TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.best!.key)]} {money(summary.best.value)}</b></span>}
+                {summary.worst && <span>Worst <b className="neg">{TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.worst!.key)]} {money(summary.worst.value)}</b></span>}
+              </div>
             </div>
           )}
           {weekDays(monday).map((d, i) => {
@@ -369,14 +391,19 @@ export default function CalendarView() {
                 <div className="d">{d.getDate()}<small>{TRADING_DAYS[i]}</small></div>
                 <div className={`v ${cls(v)}`}>
                   {v === undefined ? (
-                    <>
-                      <span aria-hidden="true">–</span>
-                      <span className="sr-only">no trade</span>
-                    </>
+                    k > todayKey ? (
+                      <span className="upcoming">Upcoming</span>
+                    ) : (
+                      <>
+                        <span aria-hidden="true">–</span>
+                        <span className="sr-only">no trade</span>
+                      </>
+                    )
                   ) : (
                     money(v)
                   )}
                   {lot !== undefined && <small>Lot {lotText(lot)}</small>}
+                  {tradedThisWeek >= 2 && summary.best?.key === k && <small className="crown">⭐ Best day</small>}
                   {streak >= STREAK_MIN && <small className="streak">🔥 {streak} wins in a row</small>}
                 </div>
                 <div className="meter" aria-hidden="true">
