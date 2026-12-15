@@ -1,6 +1,7 @@
 import { DEFAULT_CURRENCY, money } from "./format";
 import type { Currency } from "./format";
 import type { ShareCardModel } from "./share-card";
+import { periodVibe } from "./week";
 
 // Paints the shareable month card onto a canvas (a 1080 x 1350 picture, the 4:5 shape social apps like).
 // Browser only. `hideAmounts` leaves every money figure off the card: it shows only wins, losses and percentages.
@@ -66,12 +67,9 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 
 // A short "vibe" label for the period, picked from how it went.
 function vibeOf(m: ShareCardModel, GREEN: string, ACCENT: string): { text: string; colour: string } {
-  if (m.tradedDays === 0) return { text: "", colour: MUTED };
-  if (m.lossDays === 0 && m.winDays > 0) return { text: "PERFECT " + (m.kind === "week" ? "WEEK" : "MONTH"), colour: GREEN };
-  if (m.net >= 0 && (m.winRate ?? 0) >= 60) return { text: "SOLID " + (m.kind === "week" ? "WEEK" : "MONTH"), colour: GREEN };
-  if (m.net >= 0) return { text: "IN THE GREEN", colour: GREEN };
-  if (m.winDays === 0) return { text: "TOUGH " + (m.kind === "week" ? "WEEK" : "MONTH"), colour: RED };
-  return { text: "COOL-DOWN", colour: ACCENT };
+  const v = periodVibe(m.kind, m.winDays, m.lossDays, m.net);
+  if (!v) return { text: "", colour: MUTED };
+  return { text: v.text, colour: v.tone === "win" ? GREEN : v.tone === "loss" ? RED : ACCENT };
 }
 
 // How many green days in a row, counting back from the latest logged day.

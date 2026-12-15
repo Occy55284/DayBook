@@ -47,3 +47,19 @@ export const STREAK_MIN = 3;
 export function commissionShare(commission: number, weekProfit: number): number | null {
   return weekProfit > 0 ? (commission / weekProfit) * 100 : null;
 }
+
+// A short "vibe" label for a week or month, picked from how it went. Used by the Calendar's week card and the share card.
+//   win = a good one, loss = a rough one, cool = mixed (some losses, but not a loss overall).
+export type Vibe = { text: string; tone: "win" | "loss" | "cool" };
+
+export function periodVibe(kind: "week" | "month", wins: number, losses: number, net: number): Vibe | null {
+  const traded = wins + losses;
+  if (traded === 0) return null;
+  const word = kind === "week" ? "WEEK" : "MONTH";
+  const winRate = (wins / traded) * 100;
+  if (losses === 0) return { text: `PERFECT ${word}`, tone: "win" };
+  if (net >= 0 && winRate >= 60) return { text: `SOLID ${word}`, tone: "win" };
+  if (net >= 0) return { text: "IN THE GREEN", tone: "win" };
+  if (wins === 0) return { text: `TOUGH ${word}`, tone: "loss" };
+  return { text: "COOL-DOWN", tone: "cool" };
+}
