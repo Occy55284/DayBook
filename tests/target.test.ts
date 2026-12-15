@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { celebrationKey, countTradingDays, monthNet, monthTargetProgress, pacePoints, shouldCelebrate } from "../lib/target";
+import { celebrationKey, countTradingDays, monthNet, monthTargetProgress, pacePoints, shouldCelebrate, targetPaceFraction } from "../lib/target";
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day);
 // November 2026: 1st is a Sunday, the 30th is a Monday. It has 21 trading days.
@@ -162,5 +162,18 @@ describe("celebrating a hit target", () => {
     expect(shouldCelebrate(1250, null, false)).toBe(false);  // no target set
     expect(shouldCelebrate(5, 0, false)).toBe(false);        // a zero target is not a target
     expect(shouldCelebrate(-50, 1000, false)).toBe(false);
+  });
+});
+
+describe("targetPaceFraction", () => {
+  it("is the share of the month's trading days already gone", () => {
+    // Tue 17 Nov, not logged: 10 days left of 21, so 11 are gone.
+    const p = monthTargetProgress({ ...base, net: 400, today: d(2026, 11, 17), todayLogged: false });
+    expect(targetPaceFraction(p)).toBeCloseTo(11 / 21, 5);
+  });
+  it("has no marker for a month that is over, not started, or already reached", () => {
+    expect(targetPaceFraction(monthTargetProgress({ ...base, net: 400, today: d(2026, 12, 5), todayLogged: false }))).toBeNull();
+    expect(targetPaceFraction(monthTargetProgress({ ...base, net: 400, today: d(2026, 10, 20), todayLogged: false }))).toBeNull();
+    expect(targetPaceFraction(monthTargetProgress({ ...base, net: 1200, today: d(2026, 11, 17), todayLogged: false }))).toBeNull();
   });
 });

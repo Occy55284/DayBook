@@ -110,3 +110,10 @@ export const celebrationKey = (year: number, month: number): string =>
 // Celebrate when a target is set, this month's profit has reached it, and we have not celebrated this month yet.
 export const shouldCelebrate = (net: number, target: number | null, alreadyDone: boolean): boolean =>
   target !== null && target > 0 && net >= target && !alreadyDone;
+
+// Where you "should be" on the progress ring today: the share of the month's trading days already gone (0 to 1).
+// Only while the month is under way and the target is not yet reached; otherwise there is no pace marker.
+export function targetPaceFraction(p: TargetProgress): number | null {
+  if (p.phase !== "current" || p.status === "reached" || p.totalDays <= 0) return null;
+  return Math.min(1, Math.max(0, (p.totalDays - p.daysLeft) / p.totalDays));
+}
