@@ -297,3 +297,10 @@ body {
 .chart-num.pos { color: var(--green); text-shadow: 0 0 18px rgba(61,255,139,.5); }
 .chart-num.neg { color: var(--red); text-shadow: 0 0 18px rgba(255,77,109,.45); }
 .chart-stat small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; }
+
+/* ---------- Bar chart: glow, and bars that grow up from the baseline one after another ---------- */
+.bar { filter: drop-shadow(0 0 4px rgba(61,255,139,.35)); transform-box: fill-box; animation: bar-grow .6s cubic-bezier(.2, .8, .2, 1) backwards; }
+.bar-up { transform-origin: 50% 100%; }
+.bar-down { transform-origin: 50% 0%; filter: drop-shadow(0 0 4px rgba(255,77,109,.35)); }
+@keyframes bar-grow { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bar { animation: none; } }
