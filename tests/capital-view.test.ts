@@ -51,4 +51,13 @@ describe("CapitalView", () => {
       expect(html).toContain("Add capital");
     }
   });
+
+  it("has a Withdraw button once there is capital, and not before", () => {
+    expect(render({ hidden: false })).toContain("Withdraw</button>");
+    expect(render({ hidden: false, entries: [] })).not.toContain("Withdraw</button>");
+  });
+
+  it("when hidden, the Withdraw button is not on the page either", () => {
+    expect(render({ hidden: true })).not.toContain("Withdraw");
+  });
 });

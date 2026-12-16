@@ -43,9 +43,12 @@ export default function CapitalView({ entries, net, today, onAdd, onRemove, hidd
   const amountBad = amount.trim() !== "" && (Number.isNaN(n) || n <= 0 || n > 100_000_000);
   const dateBad = !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayKey;
   const canSave = amount.trim() !== "" && !amountBad && !dateBad && !busy;
+  // A gentle heads-up (not a block): taking out more than the account holds.
+  const overdrawn = kind === "withdrawal" && !amountBad && n > 0 && n > s.balance;
 
-  function open() {
-    setKind(entries.length === 0 ? "start" : "deposit");
+  // `open()` starts on the usual choice; `open("withdrawal")` (the Withdraw button) starts on Withdrawal.
+  function open(startKind?: CapitalKind) {
+    setKind(startKind ?? (entries.length === 0 ? "start" : "deposit"));
     setAmount("");
     setDate(todayKey);
     setNote("");
@@ -121,7 +124,10 @@ export default function CapitalView({ entries, net, today, onAdd, onRemove, hidd
 
           {!adding && (
             <div className="cap-actions">
-              <button type="button" className="b-save cap-btn" onClick={open}>Add capital</button>
+              <button type="button" className="b-save cap-btn" onClick={() => open()}>Add capital</button>
+              {entries.length > 0 && (
+                <button type="button" className="b-save cap-btn cap-withdraw" onClick={() => open("withdrawal")}>Withdraw</button>
+              )}
               {entries.length > 0 && (
                 <button type="button" className="link-btn" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>
                   {showHistory ? "Hide history" : `History (${entries.length})`}
@@ -141,6 +147,10 @@ export default function CapitalView({ entries, net, today, onAdd, onRemove, hidd
               <input id="cap-amount" className="settings-input cap-input" inputMode="decimal" placeholder="e.g. 1000"
                 value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
               {amountBad && <p className="neg amount-hint" role="alert">Enter an amount above 0</p>}
+              {overdrawn && <p className="neg amount-hint" role="status">That is more than the account balance of {money(s.balance)}. You can still save it.</p>}
+              {kind === "withdrawal" && !amountBad && !overdrawn && (
+                <p className="muted amount-hint">Lowers your account balance only. Your profit and % return stay the same.</p>
+              )}
 
               <label className="label" htmlFor="cap-date">Date</label>
               <input id="cap-date" className="settings-input cap-input" type="date" max={todayKey}
@@ -153,7 +163,7 @@ export default function CapitalView({ entries, net, today, onAdd, onRemove, hidd
 
               {problem && <p className="neg amount-hint" role="alert">{problem}</p>}
               <div className="cap-actions">
-                <button type="submit" className="b-save cap-btn" disabled={!canSave}>{busy ? "Saving…" : "Save"}</button>
+                <button type="submit" className="b-save cap-btn" disabled={!canSave}>{busy ? "Saving…" : kind === "withdrawal" ? "Save withdrawal" : "Save"}</button>
                 <button type="button" className="link-btn" onClick={() => setAdding(false)}>Cancel</button>
               </div>
             </form>

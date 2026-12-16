@@ -304,3 +304,6 @@ body {
 .bar-down { transform-origin: 50% 0%; filter: drop-shadow(0 0 4px rgba(255,77,109,.35)); }
 @keyframes bar-grow { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .bar { animation: none; } }
+
+/* ---------- Withdraw button: outlined, so it is clearly different from "Add capital" ---------- */
+.cap-withdraw, .cap-withdraw:hover { background: transparent; color: var(--red); border: 1px solid var(--red); box-shadow: none; }
