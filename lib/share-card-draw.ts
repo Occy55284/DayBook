@@ -153,12 +153,12 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
 function weekBars(
   ctx: CanvasRenderingContext2D,
   cells: (ShareCell | null)[],
-  o: { left: number; width: number; GREEN: string; hideAmounts: boolean; prog: number; sm: (n: number) => string }
+  o: { left: number; width: number; top: number; GREEN: string; hideAmounts: boolean; prog: number; sm: (n: number) => string }
 ) {
-  const { left, width, GREEN, hideAmounts, prog, sm } = o;
-  const top = 812, bottom = 1058;          // the chart lives between these two heights
-  const SEG = 12, STEP = 17;               // one lit segment is 12 tall, and a new one starts every 17
-  const gap = 12, colW = (width - gap * 4) / 5, bw = colW * 0.56;
+  const { left, width, top, GREEN, hideAmounts, prog, sm } = o;
+  const bottom = 1058;          // the chart lives between these two heights
+  const SEG = 14, STEP = 20;               // one lit segment is 14 tall, and a new one starts every 20
+  const gap = 12, colW = (width - gap * 4) / 5, bw = colW * 0.62;
   const DAYS = ["MON", "TUE", "WED", "THU", "FRI"];
 
   const vals = [0, 1, 2, 3, 4].map((c) => cells[c]?.value ?? null);
@@ -347,7 +347,8 @@ export function drawShareCard(
   // Running-total curve.
   const cy0 = 540, cy1 = 705, cx0 = M, cx1 = CARD_W - M;
   // The line starts at zero, so even one or two trading days make a proper climb (or dip).
-  const pts = m.curve.length ? [0, ...m.curve] : [];
+  // (The week card has no line: its tall day bars use that space instead.)
+  const pts = m.curve.length && m.kind !== "week" ? [0, ...m.curve] : [];
   if (pts.length >= 2) {
     ctx.save();
     if (prog < 1) { ctx.beginPath(); ctx.rect(0, 0, cx0 + (cx1 - cx0) * e, CARD_H); ctx.clip(); } // the line draws in from the left
@@ -418,7 +419,7 @@ export function drawShareCard(
   const gx = M, gw = CARD_W - 2 * M;
   if (m.kind === "week") {
     // The week card: a glowing LED-meter column for each day.
-    weekBars(ctx, m.rows[0] ?? [], { left: gx, width: gw, GREEN, hideAmounts, prog, sm });
+    weekBars(ctx, m.rows[0] ?? [], { left: gx, width: gw, top: 600, GREEN, hideAmounts, prog, sm });
   } else {
     // The month card keeps its calendar heat map, Monday to Friday.
     const gap = 12, colW = (gw - gap * 4) / 5;
