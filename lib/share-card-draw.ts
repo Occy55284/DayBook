@@ -337,7 +337,7 @@ export function drawShareCard(
   ctx.fillStyle = MUTED;
   ctx.font = `500 28px ${MONO}`;
   ctx.fillText(
-    hideAmounts ? `${m.winDays} of ${m.tradedDays} trading days in profit` : "after commission",
+    hideAmounts ? `${m.winDays} of ${m.tradedDays} trading days in profit` : m.commissionTaken ? "after commission" : "before commission",
     M, 262 + size * 0.95 + 54
   );
 

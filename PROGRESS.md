@@ -8,6 +8,7 @@ Newest entry first.
 **Done** (`lib/share-card-draw.ts`)
 - **Week card:** the big green boxes are now a glowing "LED meter" for each day. Green days light up segments upward, red days light them downward, and the height follows the size of the day. The best day gets a gold star and a lit-up label. A day with nothing logged shows an empty meter with a dash. The meters fill in one after another while the card opens. With "Hide amounts" on, each day shows only a ▲ or ▼, never money.
 - **No line or rocket on the week card:** the customer felt it repeated what the bars show (its end point is the big number). Its space now makes the day bars much taller. The month card keeps its line, rocket and heat map.
+- **Honest commission label:** the card used to always say "after commission", even before the Sunday commission was logged. It now says "before commission" until a commission is logged in that week (or month), then "after commission" (`commissionTaken` in `lib/share-card.ts`, with tests).
 - **Whole card:** a bigger main number, a faint starfield, a stronger glow behind the number, a "TRADING JOURNAL" tagline under the name, the three stats now in their own panels, and a tidier footer with the web address and an "INVITE ONLY" badge.
 - **Month card:** unchanged apart from the shared polish. It keeps its calendar heat map and running-total line.
 
