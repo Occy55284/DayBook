@@ -11,7 +11,8 @@ export type ShareCell = { day: number; value: number | null; level: HeatLevel | 
 export type ShareCardModel = {
   kind: "month" | "week";
   label: string;                    // "December 2026" or "Dec 7 – 11, 2026"
-  net: number;                      // the month's profit after commission
+  net: number;                      // the period's profit, minus any commission logged for it
+  commissionTaken: boolean;         // true once a commission has been logged in this period (until then, net is before commission)
   tradedDays: number;               // days with a result logged (Mon-Fri)
   winDays: number;
   lossDays: number;
@@ -58,6 +59,7 @@ function build(
     kind,
     label,
     net: combined.reduce((sum, e) => sum + e.value, 0),
+    commissionTaken: entriesInPeriod(commissions, kind, anchor).some((e) => e.value !== 0),
     tradedDays: days.length,
     winDays,
     lossDays,

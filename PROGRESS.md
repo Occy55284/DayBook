@@ -2,6 +2,16 @@
 
 Newest entry first.
 
+## 2026-12-17 — Share card makeover: LED-meter day bars
+**Why:** the customer found the five big green boxes on the week share card plain, and wanted the card, which advertises Daybook, to be eye-catching and informative.
+
+**Done** (`lib/share-card-draw.ts`)
+- **Week card:** the big green boxes are now a glowing "LED meter" for each day. Green days light up segments upward, red days light them downward, and the height follows the size of the day. The best day gets a gold star and a lit-up label. A day with nothing logged shows an empty meter with a dash. The meters fill in one after another while the card opens. With "Hide amounts" on, each day shows only a ▲ or ▼, never money.
+- **No line or rocket on the week card:** the customer felt it repeated what the bars show (its end point is the big number). Its space now makes the day bars much taller. The month card keeps its line, rocket and heat map.
+- **Honest commission label:** the card used to always say "after commission", even before the Sunday commission was logged. It now says "before commission" until a commission is logged in that week (or month), then "after commission" (`commissionTaken` in `lib/share-card.ts`, with tests).
+- **Whole card:** a bigger main number, a faint starfield, a stronger glow behind the number, a "TRADING JOURNAL" tagline under the name, the three stats now in their own panels, and a tidier footer with the web address and an "INVITE ONLY" badge.
+- **Month card:** unchanged apart from the shared polish. It keeps its calendar heat map and running-total line.
+
 ## 2026-12-15 — Jazzed-up cards: share card, Week and Month hero cards, target progress ring
 **Why:** the customer wanted the share card and the Calendar cards to look more exciting. Done in small steps, each as its own pull request, with the customer trying each one on a phone before the next (#70 to #76).
 

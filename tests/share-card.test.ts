@@ -10,6 +10,9 @@ describe("buildShareCard", () => {
 
   it("labels the month", () => expect(card.label).toBe("December 2026"));
   it("net is after commission", () => expect(card.net).toBe(100 - 40 + 60 + 20 - 18));
+  it("knows a commission was taken", () => expect(card.commissionTaken).toBe(true));
+  it("knows when no commission has been logged yet", () =>
+    expect(buildShareCard(trades, {}, 2026, 11).commissionTaken).toBe(false));
   it("counts wins, losses and win rate", () => {
     expect(card.tradedDays).toBe(4);
     expect(card.winDays).toBe(3);
@@ -54,5 +57,11 @@ describe("buildWeekShareCard", () => {
   it("includes the week's Sunday commission in the net", () => {
     const withSunday = buildWeekShareCard({ "2026-12-07": 100 }, { "2026-12-13": 30 }, new Date(2026, 11, 7));
     expect(withSunday.net).toBe(70);
+  });
+  it("says commission is taken only once the Sunday commission is logged", () => {
+    const week = (c: Record<string, number>) => buildWeekShareCard({ "2026-12-07": 100 }, c, new Date(2026, 11, 7));
+    expect(week({}).commissionTaken).toBe(false);
+    expect(week({ "2026-12-13": 30 }).commissionTaken).toBe(true);
+    expect(week({ "2026-12-20": 30 }).commissionTaken).toBe(false); // the next week's commission is not this week's
   });
 });
