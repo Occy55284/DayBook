@@ -1,6 +1,6 @@
 import { DEFAULT_CURRENCY, money } from "./format";
 import type { Currency } from "./format";
-import type { ShareCardModel } from "./share-card";
+import type { ShareCardModel, ShareCell } from "./share-card";
 import { periodVibe } from "./week";
 
 // Paints the shareable month card onto a canvas (a 1080 x 1350 picture, the 4:5 shape social apps like).
@@ -131,6 +131,119 @@ function chip(ctx: CanvasRenderingContext2D, text: string, right: number, baseli
   ctx.restore();
 }
 
+// A five-point star, used to crown the best day of the week.
+function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string) {
+  ctx.save();
+  ctx.fillStyle = colour; ctx.shadowColor = colour; ctx.shadowBlur = 18;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+    const radius = i % 2 ? r * 0.45 : r; // alternate between the points and the dents
+    const px = x + Math.cos(angle) * radius, py = y + Math.sin(angle) * radius;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// The week card's day-by-day chart: one "LED meter" column per day. Green days light up segments upward from the
+// baseline, red days light them downward, and the height follows the size of the day. Unlit segments stay faintly
+// visible so the whole thing reads like a glowing equaliser. The best day gets a star.
+function weekBars(
+  ctx: CanvasRenderingContext2D,
+  cells: (ShareCell | null)[],
+  o: { left: number; width: number; GREEN: string; hideAmounts: boolean; prog: number; sm: (n: number) => string }
+) {
+  const { left, width, GREEN, hideAmounts, prog, sm } = o;
+  const top = 812, bottom = 1058;          // the chart lives between these two heights
+  const SEG = 12, STEP = 17;               // one lit segment is 12 tall, and a new one starts every 17
+  const gap = 12, colW = (width - gap * 4) / 5, bw = colW * 0.56;
+  const DAYS = ["MON", "TUE", "WED", "THU", "FRI"];
+
+  const vals = [0, 1, 2, 3, 4].map((c) => cells[c]?.value ?? null);
+  const logged = vals.filter((v): v is number => v !== null);
+  const hi = Math.max(0, ...logged), lo = Math.min(0, ...logged);
+  const scale = (bottom - top) / (hi - lo || 1);      // pixels per pound
+  const zero = top + hi * scale;                      // where "break even" sits
+  const bestVal = logged.length ? Math.max(...logged) : null;
+  const upN = Math.round((hi * scale) / STEP), downN = Math.round((-lo * scale) / STEP);
+
+  // Faint guide lines, then a glowing baseline that fades out at both ends.
+  ctx.save();
+  ctx.setLineDash([8, 10]); ctx.strokeStyle = "#13223d"; ctx.lineWidth = 2;
+  for (const k of [1 / 3, 2 / 3, 1]) {
+    if (hi <= 0) break;
+    const y = zero - hi * scale * k;
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + width, y); ctx.stroke();
+  }
+  ctx.restore();
+  const line = ctx.createLinearGradient(left, 0, left + width, 0);
+  line.addColorStop(0, rgba(GREEN, 0)); line.addColorStop(0.5, rgba(GREEN, 0.7)); line.addColorStop(1, rgba(GREEN, 0));
+  ctx.fillStyle = line;
+  ctx.fillRect(left, zero - 1, width, 3);
+
+  const segment = (x: number, y: number, colour: string, glow: string | null) => {
+    ctx.save();
+    roundRect(ctx, x, y, bw, SEG, 4);
+    ctx.fillStyle = colour;
+    if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 16; }
+    ctx.fill();
+    ctx.restore();
+  };
+
+  cells.slice(0, 5).forEach((cell, c) => {
+    const cx = left + c * (colW + gap) + colW / 2, x = cx - bw / 2;
+    const v = vals[c];
+    const isBest = v !== null && v === bestVal && v > 0;
+
+    // The unlit segments (the empty meter).
+    for (let k = 0; k < upN; k++) segment(x, zero - 3 - k * STEP - SEG, "rgba(255,255,255,0.045)", null);
+    for (let k = 0; k < downN; k++) segment(x, zero + 3 + k * STEP, "rgba(255,255,255,0.045)", null);
+
+    ctx.textAlign = "center";
+    if (v !== null) {
+      const win = v >= 0;
+      const n = Math.max(1, Math.round((Math.abs(v) * scale) / STEP));
+      // The meters fill one after another while the card opens (Friday starts last but still finishes at progress 1).
+      const g = easeOut(prog * 1.72 - c * 0.18);
+      const lit = Math.ceil(n * g);
+      const base = win ? GREEN : RED, dark = win ? "#0a2a18" : "#3a1420";
+      for (let k = 0; k < lit; k++) {
+        const t = n > 1 ? k / (n - 1) : 1;
+        const isTop = k === lit - 1;
+        const colour = isTop ? mix(base, "#ffffff", 0.5) : mix(dark, base, 0.35 + 0.65 * t);
+        const y = win ? zero - 3 - k * STEP - SEG : zero + 3 + k * STEP;
+        segment(x, y, colour, isTop || k >= n - 3 ? base : null);
+      }
+      if (g >= 1) { // the figure appears once the meter is full
+        const label = win ? zero - 3 - (n - 1) * STEP - SEG - 12 : zero + 3 + (n - 1) * STEP + SEG + 34;
+        ctx.fillStyle = win ? mix(GREEN, "#ffffff", 0.6) : "#ffd0d8";
+        if (hideAmounts) {
+          ctx.font = `700 30px ${MONO}`;
+          ctx.fillText(win ? "▲" : "▼", cx, label);
+        } else {
+          const text = sm(v);
+          let size = 28;
+          ctx.font = `800 ${size}px ${MONO}`;
+          while (ctx.measureText(text).width > colW - 8 && size > 16) { size -= 1; ctx.font = `800 ${size}px ${MONO}`; }
+          ctx.fillText(text, cx, label);
+        }
+        if (isBest) star(ctx, cx, label - 50, 15, "#ffd76a");
+      }
+    } else {
+      // A day with nothing logged (e.g. still to come): a quiet dash so the card does not look unfinished.
+      ctx.fillStyle = "#33496e"; ctx.font = `700 36px ${MONO}`;
+      ctx.fillText("—", cx, zero - 22);
+    }
+
+    // The day under its column ("MON 14"); the best day's label is lit up.
+    ctx.fillStyle = isBest ? GREEN : MUTED;
+    ctx.font = `600 22px ${MONO}`;
+    ctx.fillText(`${DAYS[c]}${cell ? ` ${cell.day}` : ""}`, cx, 1112);
+  });
+}
+
 export function drawShareCard(
   ctx: CanvasRenderingContext2D,
   m: ShareCardModel,
@@ -162,20 +275,29 @@ export function drawShareCard(
   glow.addColorStop(1, rgba(ACCENT, 0));
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
-  const tint = ctx.createRadialGradient(CARD_W / 2, 470, 0, CARD_W / 2, 470, 520);
-  tint.addColorStop(0, up ? rgba(GREEN, 0.10) : "rgba(255,77,109,0.10)");
+  // A big soft glow behind the headline number, in the colour of the result.
+  const tint = ctx.createRadialGradient(CARD_W / 2, 400, 0, CARD_W / 2, 400, 560);
+  tint.addColorStop(0, up ? rgba(GREEN, 0.17) : "rgba(255,77,109,0.15)");
   tint.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = tint;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
+  // A sprinkle of stars. The numbers come from a tiny formula, not Math.random, so the sky is the same every time.
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 80; i++) {
+    const sx = rnd() * CARD_W, sy = rnd() * CARD_H, big = rnd() > 0.88;
+    ctx.fillStyle = rgba(rnd() > 0.7 ? GREEN : "#9fc4ff", 0.1 + rnd() * 0.4);
+    ctx.beginPath(); ctx.arc(sx, sy, big ? 2.4 : 1.3, 0, Math.PI * 2); ctx.fill();
+  }
 
-  // Frame with bright corner brackets.
+  // Frame with bright corner brackets: blue at the top, the winning colour at the bottom.
   ctx.strokeStyle = "#16294b";
   ctx.lineWidth = 2;
   ctx.strokeRect(28, 28, CARD_W - 56, CARD_H - 56);
-  ctx.strokeStyle = ACCENT;
   ctx.lineWidth = 6;
   const L = 44;
   for (const [cx, cy, dx, dy] of [[28, 28, 1, 1], [CARD_W - 28, 28, -1, 1], [28, CARD_H - 28, 1, -1], [CARD_W - 28, CARD_H - 28, -1, -1]] as const) {
+    ctx.strokeStyle = dy === 1 ? ACCENT : GREEN;
     ctx.beginPath(); ctx.moveTo(cx + dx * L, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * L); ctx.stroke();
   }
 
@@ -184,7 +306,10 @@ export function drawShareCard(
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#fff";
   ctx.font = `800 40px ${MONO}`;
-  spaced(ctx, "DAYBOOK", M + 104, 136, 6);
+  spaced(ctx, "DAYBOOK", M + 104, 130, 6);
+  ctx.fillStyle = MUTED;
+  ctx.font = `600 20px ${MONO}`;
+  spaced(ctx, "TRADING JOURNAL", M + 104, 160, 5);
   ctx.fillStyle = ACCENT;
   ctx.font = `700 30px ${MONO}`;
   spaced(ctx, m.label.toUpperCase(), CARD_W - M, 134, 4, "right");
@@ -204,8 +329,8 @@ export function drawShareCard(
   let hero: string;
   let size: number;
   // The size comes from the finished number, so the text does not jump as it counts up.
-  if (hideAmounts) { hero = m.winRate === null ? "-" : `${Math.round(m.winRate * e)}%`; size = 148; }
-  else { hero = sm(m.net * e); size = sm(m.net).length > 10 ? 118 : 148; }
+  if (hideAmounts) { hero = m.winRate === null ? "-" : `${Math.round(m.winRate * e)}%`; size = 176; }
+  else { hero = sm(m.net * e); const len = sm(m.net).length; size = len <= 8 ? 176 : len <= 10 ? 148 : 118; }
   ctx.font = `800 ${size}px ${MONO}`;
   ctx.fillText(hero, M - 4, 262 + size * 0.95);
   ctx.restore();
@@ -220,7 +345,7 @@ export function drawShareCard(
   if (streak >= 3) chip(ctx, `${streak}-DAY GREEN STREAK`, CARD_W - M, 262 + size * 0.95 + 54, GREEN);
 
   // Running-total curve.
-  const cy0 = 520, cy1 = 700, cx0 = M, cx1 = CARD_W - M;
+  const cy0 = 540, cy1 = 705, cx0 = M, cx1 = CARD_W - M;
   // The line starts at zero, so even one or two trading days make a proper climb (or dip).
   const pts = m.curve.length ? [0, ...m.curve] : [];
   if (pts.length >= 2) {
@@ -290,81 +415,50 @@ export function drawShareCard(
     }
   }
 
-  // Calendar heat map, Monday to Friday.
-  const gx = M, gw = CARD_W - 2 * M, gap = 12, colW = (gw - gap * 4) / 5;
-  ctx.fillStyle = MUTED;
-  ctx.font = `600 22px ${MONO}`;
-  ["MON", "TUE", "WED", "THU", "FRI"].forEach((d, i) => {
-    ctx.textAlign = "center";
-    ctx.fillText(d, gx + i * (colW + gap) + colW / 2, 752);
-  });
-  const gridTop = 772, gridH = 340;
-  const week = m.kind === "week";
-  const rowH = week ? gridH : Math.min(64, (gridH - gap * (m.rows.length - 1)) / m.rows.length);
-  m.rows.forEach((cells, r) => {
-    cells.forEach((cell, c) => {
-      if (!cell) return;
-      const x = gx + c * (colW + gap), y0 = gridTop + r * (rowH + gap);
-      // On a week card the day bars grow up from the bottom, one after another, while the card opens.
-      const g = week && cell.value !== null ? easeOut(prog * 1.72 - c * 0.18) : 1; // Friday starts last but still finishes at progress 1
-      const grow = prog < 1 && g < 1;
-      if (grow) {
-        roundRect(ctx, x, y0, colW, rowH, 8);
-        ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = "#16294b"; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
-      }
-      const y = grow ? y0 + rowH * (1 - g) : y0;
-      const hh = grow ? Math.max(0, rowH * g) : rowH;
-      if (grow && hh < 12) return;
-      roundRect(ctx, x, y, colW, hh, 8);
-      if (cell.value === null || cell.level === null) {
-        ctx.save();
-        ctx.setLineDash([6, 6]);
-        ctx.strokeStyle = "#16294b"; ctx.lineWidth = 2; ctx.stroke();
-        ctx.restore();
-        ctx.fillStyle = "#33496e";
-        if (week) {
-          // A day with nothing logged (e.g. still to come): a quiet dash so the card does not look unfinished.
-          ctx.font = `700 40px ${MONO}`;
-          ctx.textAlign = "center";
-          ctx.fillText("—", x + colW / 2, y + rowH / 2 + 14);
+  const gx = M, gw = CARD_W - 2 * M;
+  if (m.kind === "week") {
+    // The week card: a glowing LED-meter column for each day.
+    weekBars(ctx, m.rows[0] ?? [], { left: gx, width: gw, GREEN, hideAmounts, prog, sm });
+  } else {
+    // The month card keeps its calendar heat map, Monday to Friday.
+    const gap = 12, colW = (gw - gap * 4) / 5;
+    ctx.fillStyle = MUTED;
+    ctx.font = `600 22px ${MONO}`;
+    ["MON", "TUE", "WED", "THU", "FRI"].forEach((d, i) => {
+      ctx.textAlign = "center";
+      ctx.fillText(d, gx + i * (colW + gap) + colW / 2, 752);
+    });
+    const gridTop = 772, gridH = 340;
+    const rowH = Math.min(64, (gridH - gap * (m.rows.length - 1)) / m.rows.length);
+    m.rows.forEach((cells, r) => {
+      cells.forEach((cell, c) => {
+        if (!cell) return;
+        const x = gx + c * (colW + gap), y = gridTop + r * (rowH + gap);
+        roundRect(ctx, x, y, colW, rowH, 8);
+        if (cell.value === null || cell.level === null) {
+          ctx.save();
+          ctx.setLineDash([6, 6]);
+          ctx.strokeStyle = "#16294b"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = "#33496e";
+        } else {
+          const i = cell.level - 1, win = cell.value >= 0;
+          ctx.save();
+          ctx.fillStyle = (win ? WIN_FILL : LOSS_FILL)[i];
+          if (cell.level >= 3) { ctx.shadowColor = win ? GREEN : RED; ctx.shadowBlur = cell.level === 4 ? 22 : 12; }
+          ctx.fill();
+          ctx.restore();
+          ctx.strokeStyle = (win ? WIN_EDGE : LOSS_EDGE)[i]; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = win ? mix(GREEN, "#ffffff", 0.78) : "#ffd0d8";
         }
-      } else {
-        const i = cell.level - 1, win = cell.value >= 0;
-        ctx.save();
-        ctx.fillStyle = (win ? WIN_FILL : LOSS_FILL)[i];
-        if (cell.level >= 3) { ctx.shadowColor = win ? GREEN : RED; ctx.shadowBlur = cell.level === 4 ? 22 : 12; }
-        ctx.fill();
-        ctx.restore();
-        ctx.strokeStyle = (win ? WIN_EDGE : LOSS_EDGE)[i]; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = win ? mix(GREEN, "#ffffff", 0.78) : "#ffd0d8";
-      }
-      if (grow) return; // the numbers appear once the bar has finished growing
-      ctx.textAlign = "left";
-      if (!week) {
+        ctx.textAlign = "left";
         ctx.font = `700 24px ${MONO}`;
         ctx.fillText(String(cell.day), x + 14, y + rowH / 2 + 8);
-      } else {
-        // A week card has room: day number on top, then the day's result (or just an arrow when amounts are hidden).
-        ctx.font = `700 30px ${MONO}`;
-        ctx.fillText(String(cell.day), x + 16, y + 44);
-        if (cell.value !== null) {
-          const win = cell.value >= 0;
-          if (hideAmounts) {
-            ctx.font = `700 52px ${MONO}`;
-            ctx.fillText(win ? "▲" : "▼", x + 16, y + rowH - 34);
-          } else {
-            const text = sm(cell.value);
-            let size = 28;
-            ctx.font = `800 ${size}px ${MONO}`;
-            while (ctx.measureText(text).width > colW - 28 && size > 16) { size -= 1; ctx.font = `800 ${size}px ${MONO}`; }
-            ctx.fillText(text, x + 16, y + rowH - 30);
-          }
-        }
-      }
+      });
     });
-  });
+  }
 
-  // Three headline stats.
+  // Three headline stats, each in its own glass panel.
   const stats: [string, string, string][] = hideAmounts
     ? [
         ["GREEN DAYS", String(m.winDays), GREEN],
@@ -376,20 +470,28 @@ export function drawShareCard(
         ["GREEN DAYS", `${m.winDays}/${m.tradedDays}`, GREEN],
         ["BEST DAY", m.best === null ? "-" : sm(m.best.value), m.best ? GREEN : TEXT],
       ];
-  const sw = gw / 3;
+  const pg = 14, pw = (gw - pg * 2) / 3, py0 = 1144, ph = 104;
   stats.forEach(([label, value, colour], i) => {
-    const x = gx + i * sw;
+    const x = gx + i * (pw + pg);
+    ctx.save();
+    roundRect(ctx, x, py0, pw, ph, 16);
+    ctx.fillStyle = "rgba(255,255,255,0.035)"; ctx.fill();
+    ctx.strokeStyle = rgba(colour === TEXT ? ACCENT : colour, 0.4); ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
     ctx.textAlign = "left";
-    ctx.fillStyle = MUTED; ctx.font = `600 22px ${MONO}`;
-    spaced(ctx, label, x, 1170, 3);
-    ctx.fillStyle = colour; ctx.font = `800 ${value.length > 8 ? 36 : 46}px ${MONO}`;
-    ctx.fillText(value, x, 1226);
+    ctx.fillStyle = MUTED; ctx.font = `600 20px ${MONO}`;
+    spaced(ctx, label, x + 22, py0 + 36, 3);
+    let vs = 46;
+    ctx.font = `800 ${vs}px ${MONO}`;
+    while (ctx.measureText(value).width > pw - 44 && vs > 24) { vs -= 1; ctx.font = `800 ${vs}px ${MONO}`; }
+    ctx.fillStyle = colour;
+    ctx.fillText(value, x + 22, py0 + 88);
   });
 
-  // Footer.
-  ctx.font = `600 22px ${MONO}`;
-  ctx.fillStyle = ACCENT;
-  spaced(ctx, SITE, CARD_W / 2 - 119, 1292, 3, "center");
-  ctx.fillStyle = "#4a6285";
-  spaced(ctx, "INVITE ONLY", CARD_W / 2 + 241, 1292, 4, "center");
+  // Footer: where to find Daybook, and the fact that it is invite only.
+  ctx.textAlign = "left";
+  ctx.font = `700 24px ${MONO}`;
+  ctx.fillStyle = TEXT;
+  spaced(ctx, SITE, M, 1298, 3);
+  chip(ctx, "INVITE ONLY", CARD_W - M, 1298, ACCENT);
 }
