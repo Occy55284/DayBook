@@ -2,6 +2,23 @@
 
 Newest entry first.
 
+## 2026-12-18 — Two (or more) separate trading accounts
+**Why:** the broker asked for the copy trading accounts to be split, so Daybook needs a second account that is fully separate from the first.
+
+**Done**
+- **Account buttons** under the logo on every signed-in screen (`components/AccountSwitcher.tsx`): tap one to switch, or **+ Add account** to create another (up to 10). The choice is remembered on this device.
+- **Fully separate:** each account has its own days, commissions, money in/out, commission %, monthly target, currency and hidden Insights cards. Every screen (Calendar, Analytics, Statistics, Capital, Copy report, Settings) shows only the account on screen.
+- **Nothing to migrate:** every table already had an `account` column, and all existing data is in "Main Account". An account exists once it has a settings row, so there is no new table and no database change. A new account starts empty, with the same £ / € symbol as the one you were on and the default 30% commission.
+- Switching account never shows the old account's numbers: screens wait until the new account has loaded. A save that fails after you've switched can't change the account you're now on.
+- The data download is named for the account (Main Account keeps the old file name). The "target hit" celebration is remembered per account.
+- Tests added in `tests/accounts.test.ts`; all tests and the build pass.
+
+**Not done / to know**
+- Not tried in a real browser against the live database yet (sign-in needs a real account).
+- No combined "all accounts" view, and no rename or delete of a single account yet (deleting your whole login still removes everything).
+
+---
+
 ## 2026-12-17 — Share card makeover: LED-meter day bars
 **Why:** the customer found the five big green boxes on the week share card plain, and wanted the card, which advertises Daybook, to be eye-catching and informative.
 

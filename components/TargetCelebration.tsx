@@ -20,7 +20,7 @@ const BUBBLES = Array.from({ length: 28 }, (_, i) => ({
 const doneThisSession = new Set<string>();       // covers the case where the browser blocks storage
 
 export default function TargetCelebration() {
-  const { settings, trades, commissions, ready, failed } = useData();
+  const { account, settings, trades, commissions, ready, failed } = useData();
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -29,7 +29,7 @@ export default function TargetCelebration() {
 
   useEffect(() => {
     if (!ready || failed) return;
-    const key = celebrationKey(year, month);
+    const key = celebrationKey(year, month, account);
     let done = doneThisSession.has(key);
     try { done = done || localStorage.getItem(key) === "1"; } catch { /* storage blocked */ }
     if (shouldCelebrate(net, settings.monthlyTarget, done)) {
@@ -37,7 +37,7 @@ export default function TargetCelebration() {
       try { localStorage.setItem(key, "1"); } catch { /* ignore */ }
       setShow(true);
     }
-  }, [ready, failed, net, settings.monthlyTarget, year, month]);
+  }, [ready, failed, net, settings.monthlyTarget, year, month, account]);
 
   useEffect(() => {
     if (!show) return;

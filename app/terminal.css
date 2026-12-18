@@ -307,3 +307,14 @@ body {
 
 /* ---------- Withdraw button: outlined, so it is clearly different from "Add capital" ---------- */
 .cap-withdraw, .cap-withdraw:hover { background: transparent; color: var(--red); border: 1px solid var(--red); box-shadow: none; }
+
+/* Account switcher: pick which trading account is on screen (each has its own numbers). */
+.acct-switch { margin: 0 0 12px; }
+.acct-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.acct-row button { flex: 0 1 auto; padding: 9px 12px; border: 1px solid #16294b; border-radius: 3px; background: #060b17; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+.acct-row button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: 0 0 18px rgba(var(--accent-rgb), .45); }
+.acct-row button.acct-add { border-style: dashed; }
+.acct-row button:disabled { opacity: .5; }
+.acct-new { margin-top: 10px; padding: 12px 14px; border: 1px solid #16294b; border-radius: 3px; background: #060b17; }
+.acct-new-actions { display: flex; gap: 8px; margin-top: 10px; }
+.acct-new-actions button { flex: 1; }

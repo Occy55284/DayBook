@@ -4,6 +4,7 @@ import { supabase } from "./supabase";
 import { DEFAULT_CURRENCY, isCurrency } from "./format";
 import type { Currency } from "./format";
 import { cleanHidden } from "./cards";
+import { accountList } from "./accounts";
 
 // Day -> profit/loss number, e.g. { "2026-11-09": 41.1 }.
 // Saved in Supabase (table: pnl_entries). Only the signed-in user's rows load.
@@ -27,14 +28,13 @@ export const DEFAULT_SETTINGS: Settings = { commissionPct: 30, monthlyTarget: nu
 export type CapitalKind = "start" | "deposit" | "bonus" | "withdrawal";
 export type CapitalEntry = { id: string; date: string; kind: CapitalKind; amount: number; note: string };
 
-const ACCOUNT = "Main Account";
-
-// Loads something when the screen opens and says honestly how it went:
-//   ready  = it loaded fine
+// Loads something when the screen opens (and again when you switch account) and says honestly how it went:
+//   ready  = it loaded fine, for THIS account
 //   failed = it did NOT load (so the app must not let you edit and overwrite real data)
+// While a different account is still loading, `ready` stays false so the old account's numbers never show.
 // `reload()` tries again.
-function useLoader(run: (cancelled: () => boolean) => Promise<string | null>) {
-  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+function useLoader(account: string, run: (cancelled: () => boolean) => Promise<string | null>) {
+  const [state, setState] = useState<{ account: string; status: "loading" | "ready" | "failed" }>({ account, status: "loading" });
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const runRef = useRef(run);
@@ -42,21 +42,29 @@ function useLoader(run: (cancelled: () => boolean) => Promise<string | null>) {
 
   useEffect(() => {
     let cancelled = false;
-    setStatus("loading");
+    setState({ account, status: "loading" });
     setError(null);
     runRef
       .current(() => cancelled)
       .catch((e) => (e instanceof Error ? e.message : String(e)))
       .then((err) => {
         if (cancelled) return;
-        if (err) { setError(err); setStatus("failed"); }
-        else setStatus("ready");
+        if (err) { setError(err); setState({ account, status: "failed" }); }
+        else setState({ account, status: "ready" });
       });
     return () => { cancelled = true; };
-  }, [attempt]);
+  }, [attempt, account]);
 
   const reload = useCallback(() => setAttempt((a) => a + 1), []);
+  const status = state.account === account ? state.status : "loading";
   return { ready: status === "ready", failed: status === "failed", error, setError, reload };
+}
+
+// The account currently on screen, readable from inside a save that finishes later.
+function useLatest<T>(value: T) {
+  const ref = useRef(value);
+  ref.current = value;
+  return ref;
 }
 
 // Put one key of a map back to what it was (or remove it if it didn't exist).
@@ -67,7 +75,7 @@ function restoreKey(map: Record<string, number>, key: string, previous: number |
   return next;
 }
 
-export function useTrades() {
+export function useTrades(account: string) {
   const [trades, setTrades] = useState<Trades>({});
   const [lots, setLots] = useState<Lots>({});
   const tradesRef = useRef(trades);
@@ -77,8 +85,9 @@ export function useTrades() {
   const [balances, setBalances] = useState<Balances>({});
   const balancesRef = useRef(balances);
   balancesRef.current = balances;
+  const accountRef = useLatest(account);
 
-  const { ready, failed, error, setError, reload } = useLoader(async (cancelled) => {
+  const { ready, failed, error, setError, reload } = useLoader(account, async (cancelled) => {
     // Supabase returns at most 1000 rows per request, so load in pages.
     const all: Trades = {};
     const allLots: Lots = {};
@@ -87,7 +96,7 @@ export function useTrades() {
       const { data, error } = await supabase
         .from("pnl_entries")
         .select("entry_date, amount, lot_size, closing_balance")
-        .eq("account", ACCOUNT)
+        .eq("account", account)
         .range(from, from + 999);
       if (error) return error.message;
       data.forEach((r) => {
@@ -131,34 +140,36 @@ export function useTrades() {
     });
     setError(null);
     const { error } = remove
-      ? await supabase.from("pnl_entries").delete().eq("account", ACCOUNT).eq("entry_date", key)
+      ? await supabase.from("pnl_entries").delete().eq("account", account).eq("entry_date", key)
       : await supabase.from("pnl_entries").upsert(
-          { account: ACCOUNT, entry_date: key, amount: value, lot_size: lotValue, closing_balance: balanceValue, updated_at: new Date().toISOString() },
+          { account, entry_date: key, amount: value, lot_size: lotValue, closing_balance: balanceValue, updated_at: new Date().toISOString() },
           { onConflict: "user_id,account,entry_date" }
         );
     if (error) {
+      if (accountRef.current !== account) return; // you've moved to another account; nothing here to undo
       setTrades((t) => restoreKey(t, key, previousTrade));
       setLots((l) => restoreKey(l, key, previousLot));
       setBalances((b) => restoreKey(b, key, previousBalance));
       setError(`Couldn't save: ${error.message}`);
     }
-  }, [setError]);
+  }, [setError, account, accountRef]);
 
   return { trades, lots, balances, setDay, ready, failed, error, reload };
 }
 
-export function useCommissions() {
+export function useCommissions(account: string) {
   const [commissions, setCommissions] = useState<Commissions>({});
   const commissionsRef = useRef(commissions);
   commissionsRef.current = commissions;
+  const accountRef = useLatest(account);
 
-  const { ready, failed, error, setError, reload } = useLoader(async (cancelled) => {
+  const { ready, failed, error, setError, reload } = useLoader(account, async (cancelled) => {
     const all: Commissions = {};
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase
         .from("pnl_commissions")
         .select("entry_date, amount")
-        .eq("account", ACCOUNT)
+        .eq("account", account)
         .range(from, from + 999);
       if (error) return error.message;
       data.forEach((r) => (all[r.entry_date] = Number(r.amount)));
@@ -179,31 +190,35 @@ export function useCommissions() {
     });
     setError(null);
     const { error } = remove
-      ? await supabase.from("pnl_commissions").delete().eq("account", ACCOUNT).eq("entry_date", key)
+      ? await supabase.from("pnl_commissions").delete().eq("account", account).eq("entry_date", key)
       : await supabase.from("pnl_commissions").upsert(
-          { account: ACCOUNT, entry_date: key, amount: value, updated_at: new Date().toISOString() },
+          { account, entry_date: key, amount: value, updated_at: new Date().toISOString() },
           { onConflict: "user_id,account,entry_date" }
         );
     if (error) {
+      if (accountRef.current !== account) return;
       setCommissions((c) => restoreKey(c, key, previous));
       setError(`Couldn't save commission: ${error.message}`);
     }
-  }, [setError]);
+  }, [setError, account, accountRef]);
 
   return { commissions, setCommission, ready, failed, error, reload };
 }
 
-export function useSettings() {
+export function useSettings(account: string) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const accountRef = useLatest(account);
 
-  const { ready, failed, error, reload } = useLoader(async (cancelled) => {
+  const { ready, failed, error, reload } = useLoader(account, async (cancelled) => {
     const { data, error } = await supabase
       .from("pnl_settings")
       .select("commission_pct, monthly_target, currency, hidden_cards")
-      .eq("account", ACCOUNT)
+      .eq("account", account)
       .maybeSingle();
     if (error) return error.message;
-    if (data && !cancelled()) {
+    if (cancelled()) return null;
+    if (!data) setSettings(DEFAULT_SETTINGS); // a new account starts from the defaults, never the previous account's settings
+    else {
       setSettings({
         commissionPct: Number(data.commission_pct),
         monthlyTarget: data.monthly_target === null ? null : Number(data.monthly_target),
@@ -217,29 +232,30 @@ export function useSettings() {
   // Returns an error message, or null when it saved fine.
   const saveSettings = useCallback(async (s: Settings): Promise<string | null> => {
     const { error } = await supabase.from("pnl_settings").upsert(
-      { account: ACCOUNT, commission_pct: s.commissionPct, monthly_target: s.monthlyTarget, currency: s.currency, hidden_cards: s.hiddenCards, updated_at: new Date().toISOString() },
+      { account, commission_pct: s.commissionPct, monthly_target: s.monthlyTarget, currency: s.currency, hidden_cards: s.hiddenCards, updated_at: new Date().toISOString() },
       { onConflict: "user_id,account" }
     );
     if (error) return error.message;
-    setSettings(s);
+    if (accountRef.current === account) setSettings(s);
     return null;
-  }, []);
+  }, [account, accountRef]);
 
   return { settings, ready, failed, error, reload, saveSettings };
 }
 
-export function useCapital() {
+export function useCapital(account: string) {
   const [entries, setEntries] = useState<CapitalEntry[]>([]);
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
+  const accountRef = useLatest(account);
 
-  const { ready, failed, error, setError, reload } = useLoader(async (cancelled) => {
+  const { ready, failed, error, setError, reload } = useLoader(account, async (cancelled) => {
     const all: CapitalEntry[] = [];
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase
         .from("pnl_capital")
         .select("id, entry_date, kind, amount, note")
-        .eq("account", ACCOUNT)
+        .eq("account", account)
         .order("entry_date", { ascending: true })
         .order("created_at", { ascending: true })
         .range(from, from + 999);
@@ -259,15 +275,16 @@ export function useCapital() {
     setError(null);
     const { data, error } = await supabase
       .from("pnl_capital")
-      .insert({ account: ACCOUNT, entry_date: e.date, kind: e.kind, amount: e.amount, note: e.note.trim() || null })
+      .insert({ account, entry_date: e.date, kind: e.kind, amount: e.amount, note: e.note.trim() || null })
       .select("id")
       .single();
     if (error) return error.message;
+    if (accountRef.current !== account) return null; // switched account while saving; it is saved, just not shown here
     setEntries((list) =>
       [...list, { ...e, id: data.id }].sort((a, b) => a.date.localeCompare(b.date))
     );
     return null;
-  }, [setError]);
+  }, [setError, account, accountRef]);
 
   const removeCapital = useCallback(async (id: string) => {
     const before = entriesRef.current;
@@ -275,10 +292,34 @@ export function useCapital() {
     setError(null);
     const { error } = await supabase.from("pnl_capital").delete().eq("id", id);
     if (error) {
+      if (accountRef.current !== account) return;
       setEntries(before);
       setError(`Couldn't remove: ${error.message}`);
     }
-  }, [setError]);
+  }, [setError, account, accountRef]);
 
   return { entries, addCapital, removeCapital, ready, failed, error, reload };
+}
+
+// The list of your accounts. An account exists once it has a settings row, so adding one saves that row.
+// "Main Account" is always in the list. `ready` is false until the list has loaded.
+export function useAccounts() {
+  const [names, setNames] = useState<string[]>(accountList([]));
+
+  const { ready, failed, error, reload } = useLoader("", async (cancelled) => {
+    const { data, error } = await supabase.from("pnl_settings").select("account").order("updated_at", { ascending: true });
+    if (error) return error.message;
+    if (!cancelled()) setNames(accountList(data.map((r) => r.account as string)));
+    return null;
+  });
+
+  // Returns an error message, or null when the account was created.
+  const addAccount = useCallback(async (name: string, currency: Currency): Promise<string | null> => {
+    const { error } = await supabase.from("pnl_settings").insert({ account: name, currency });
+    if (error) return error.message;
+    setNames((list) => accountList([...list, name]));
+    return null;
+  }, []);
+
+  return { accounts: names, addAccount, ready, failed, error, reload };
 }
