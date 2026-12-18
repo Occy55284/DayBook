@@ -104,8 +104,9 @@ export function monthNet(
 }
 
 // The name a month's celebration is remembered under on this device, so each month is celebrated once.
-export const celebrationKey = (year: number, month: number): string =>
-  `daybook-celebrated-${year}-${String(month + 1).padStart(2, "0")}`;
+// Each account celebrates on its own; Main Account keeps the original key so nothing already celebrated repeats.
+export const celebrationKey = (year: number, month: number, account: string = "Main Account"): string =>
+  `daybook-celebrated-${year}-${String(month + 1).padStart(2, "0")}` + (account === "Main Account" ? "" : `-${account}`);
 
 // Celebrate when a target is set, this month's profit has reached it, and we have not celebrated this month yet.
 export const shouldCelebrate = (net: number, target: number | null, alreadyDone: boolean): boolean =>

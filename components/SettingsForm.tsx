@@ -9,7 +9,7 @@ import { LoadError, Skeleton } from "./LoadState";
 
 // Your commission percentage (the share your broker takes each Sunday), and a download of all your data.
 export default function SettingsForm() {
-  const { settings, saveSettings, trades, lots, balances, commissions, capital, ready, failed, error, reload } = useData();
+  const { account, settings, saveSettings, trades, lots, balances, commissions, capital, ready, failed, error, reload } = useData();
   const [pct, setPct] = useState("30");
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -73,7 +73,7 @@ export default function SettingsForm() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = exportFilename(new Date());
+    a.download = exportFilename(new Date(), account);
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -84,6 +84,9 @@ export default function SettingsForm() {
 
   return (
     <>
+      <p className="amount-hint muted" style={{ marginBottom: 12 }}>
+        These settings are for <strong>{account}</strong>. Each account has its own. Use the account buttons at the top to change.
+      </p>
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="label" id="currency-label">Currency</div>
         <p className="amount-hint muted" style={{ marginTop: 6 }}>
@@ -153,7 +156,7 @@ export default function SettingsForm() {
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="label">Your data</div>
         <p className="amount-hint muted" style={{ marginTop: 6 }}>
-          Download everything you&apos;ve entered as a spreadsheet file (CSV) to keep a backup or open in Excel.
+          Download everything you&apos;ve entered in {account} as a spreadsheet file (CSV) to keep a backup or open in Excel.
         </p>
         <button className="b-clear signout" style={{ marginTop: 12 }} onClick={download} disabled={entryCount === 0}>
           {entryCount === 0 ? "Nothing to download yet" : `Download my data (${entryCount} ${entryCount === 1 ? "entry" : "entries"})`}

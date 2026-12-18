@@ -1,3 +1,4 @@
+import { DEFAULT_ACCOUNT } from "./accounts";
 import type { Balances, CapitalEntry, Commissions, Lots, Trades } from "./store";
 
 // Everything you've entered, as a CSV you can open in Excel or Google Sheets.
@@ -22,7 +23,9 @@ export function buildCsv(
   return lines.join("\n") + "\n";
 }
 
-export const exportFilename = (today: Date): string => {
+// The file name carries the account's name (for any account other than Main Account) so two backups can't be mixed up.
+export const exportFilename = (today: Date, account: string = DEFAULT_ACCOUNT): string => {
   const p = (n: number) => String(n).padStart(2, "0");
-  return `daybook-export-${today.getFullYear()}-${p(today.getMonth() + 1)}-${p(today.getDate())}.csv`;
+  const slug = account === DEFAULT_ACCOUNT ? "" : "-" + account.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return `daybook-export${slug}-${today.getFullYear()}-${p(today.getMonth() + 1)}-${p(today.getDate())}.csv`;
 };
