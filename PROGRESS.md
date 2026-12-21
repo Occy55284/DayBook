@@ -2,6 +2,23 @@
 
 Newest entry first.
 
+## 2026-12-21 — Combined total of all accounts
+**Why:** with two accounts, the customer wanted to see one overall total.
+
+**Done**
+- When you have more than one account, an **All accounts** strip appears under "Account value" with the two (or more) accounts added together, plus a small list of each account's own value (`components/AllAccountsView.tsx`, shown from `components/AccountStrip.tsx`).
+- The adding-up is `combinedBalance` in `lib/capital.ts`: each account's value is the same number as its "Account value" (own money + bonus + profit after commission - withdrawals).
+- `useEveryAccount` in `lib/store.ts` reads every account's numbers (read-only, no database change). The account on screen uses its live numbers, so the total moves as soon as you save a trade; the other accounts are re-read each time you switch account.
+- An account with no starting balance yet is left out of the total and shown as "no starting balance". Privacy mode turns the amounts into dots.
+- **£ and € are never added together** (the app never converts): if your accounts use different symbols, the strip says so instead of showing a wrong total.
+- Tests in `tests/combined-balance.test.ts`; all tests, typecheck and the build pass.
+
+**Not done / to know**
+- Not tried in a real browser against the live database yet (sign-in needs a real account).
+- Only the value total is combined. Profit, calendar and analytics still show one account at a time.
+
+---
+
 ## 2026-12-18 — Two (or more) separate trading accounts
 **Why:** the broker asked for the copy trading accounts to be split, so Daybook needs a second account that is fully separate from the first.
 
@@ -15,7 +32,7 @@ Newest entry first.
 
 **Not done / to know**
 - Not tried in a real browser against the live database yet (sign-in needs a real account).
-- No combined "all accounts" view, and no rename or delete of a single account yet (deleting your whole login still removes everything).
+- (Update 2026-12-21: a combined total now exists, see above.) No rename or delete of a single account yet (deleting your whole login still removes everything).
 
 ---
 
