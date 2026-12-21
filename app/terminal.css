@@ -318,3 +318,11 @@ body {
 .acct-new { margin-top: 10px; padding: 12px 14px; border: 1px solid #16294b; border-radius: 3px; background: #060b17; }
 .acct-new-actions { display: flex; gap: 8px; margin-top: 10px; }
 .acct-new-actions button { flex: 1; }
+
+/* All accounts added together (shown under "Account value" when you have more than one account). */
+.account-all-wrap { margin: 0 0 14px; }
+.account-all-wrap .account-strip { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.account-all { border-left-color: var(--accent); }
+.account-note { color: var(--muted); font-size: 12px; font-weight: 600; text-align: right; }
+.account-split { list-style: none; margin: 0; padding: 8px 14px; border: 1px solid #16294b; border-top: 0; border-left: 3px solid #16294b; border-radius: 0 0 3px 3px; background: #060b17; }
+.account-split li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; color: var(--muted); font-size: 12px; font-weight: 600; }

@@ -1,4 +1,5 @@
 import { allTimeNet } from "./finance";
+import type { Currency } from "./format";
 import type { CapitalEntry, CapitalKind, Commissions, Trades } from "./store";
 
 export const CAPITAL_LABELS: Record<CapitalKind, string> = {
@@ -43,4 +44,33 @@ export const pctText = (n: number): string =>
 // null until some capital has been entered, because without a starting balance the total is unknown.
 export function accountBalance(entries: CapitalEntry[], trades: Trades, commissions: Commissions): number | null {
   return entries.length === 0 ? null : capitalSummary(entries, allTimeNet(trades, commissions)).balance;
+}
+
+// Everything needed to work out one account's value (used to add several accounts together).
+export type AccountSnapshot = { currency: Currency; capital: CapitalEntry[]; trades: Trades; commissions: Commissions };
+
+// All your accounts added together.
+//   total          = the sum, or null when it can't be given (nothing to add, or the accounts use different £ / €)
+//   counted        = how many accounts are in the total
+//   missing        = accounts left out because they have no starting balance yet (their value is unknown)
+//   mixedCurrency  = the counted accounts use different symbols; amounts are never converted, so no total is shown
+export type CombinedBalance = { total: number | null; counted: number; missing: string[]; mixedCurrency: boolean; currency: Currency | null };
+
+export function combinedBalance(accounts: Record<string, AccountSnapshot>): CombinedBalance {
+  const missing: string[] = [];
+  const counted: { balance: number; currency: Currency }[] = [];
+  for (const [name, a] of Object.entries(accounts)) {
+    const balance = accountBalance(a.capital, a.trades, a.commissions);
+    if (balance === null) missing.push(name);
+    else counted.push({ balance, currency: a.currency });
+  }
+  const currencies = new Set(counted.map((c) => c.currency));
+  const mixedCurrency = currencies.size > 1;
+  return {
+    total: counted.length === 0 || mixedCurrency ? null : counted.reduce((s, c) => s + c.balance, 0),
+    counted: counted.length,
+    missing,
+    mixedCurrency,
+    currency: currencies.size === 1 ? counted[0].currency : null,
+  };
 }

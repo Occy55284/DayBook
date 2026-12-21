@@ -5,6 +5,7 @@ import { DEFAULT_CURRENCY, isCurrency } from "./format";
 import type { Currency } from "./format";
 import { cleanHidden } from "./cards";
 import { accountList } from "./accounts";
+import type { AccountSnapshot } from "./capital";
 
 // Day -> profit/loss number, e.g. { "2026-11-09": 41.1 }.
 // Saved in Supabase (table: pnl_entries). Only the signed-in user's rows load.
@@ -322,4 +323,43 @@ export function useAccounts() {
   }, []);
 
   return { accounts: names, addAccount, ready, failed, error, reload };
+}
+
+// Every account's numbers at once, so the app can show all accounts added together.
+// Reads only (nothing here can change data). Loads again whenever you switch account, so a change
+// you made in the other account is picked up. `byAccount` is keyed by account name.
+export function useEveryAccount(account: string) {
+  const [byAccount, setByAccount] = useState<Record<string, AccountSnapshot>>({});
+
+  const { ready, failed, error, reload } = useLoader(account, async (cancelled) => {
+    const snaps: Record<string, AccountSnapshot> = {};
+    const get = (name: string): AccountSnapshot => (snaps[name] ??= { currency: DEFAULT_CURRENCY, capital: [], trades: {}, commissions: {} });
+
+    // Supabase returns at most 1000 rows per request, so each table loads in pages.
+    async function pages(table: string, columns: string, each: (r: Record<string, unknown>) => void): Promise<string | null> {
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from(table).select(columns).order("id").range(from, from + 999);
+        if (error) return error.message;
+        (data as unknown as Record<string, unknown>[]).forEach(each);
+        if (data.length < 1000) return null;
+      }
+    }
+
+    const settings = await supabase.from("pnl_settings").select("account, currency");
+    if (settings.error) return settings.error.message;
+    settings.data.forEach((r) => { get(r.account as string).currency = isCurrency(r.currency) ? r.currency : DEFAULT_CURRENCY; });
+    get("Main Account"); // always exists, even before it has a settings row
+
+    const problem =
+      (await pages("pnl_entries", "account, entry_date, amount", (r) => { get(r.account as string).trades[r.entry_date as string] = Number(r.amount); })) ??
+      (await pages("pnl_commissions", "account, entry_date, amount", (r) => { get(r.account as string).commissions[r.entry_date as string] = Number(r.amount); })) ??
+      (await pages("pnl_capital", "id, account, entry_date, kind, amount, note", (r) => {
+        get(r.account as string).capital.push({ id: r.id as string, date: r.entry_date as string, kind: r.kind as CapitalKind, amount: Number(r.amount), note: (r.note as string | null) ?? "" });
+      }));
+    if (problem) return problem;
+    if (!cancelled()) setByAccount(snaps);
+    return null;
+  });
+
+  return { byAccount, ready, failed, error, reload };
 }
