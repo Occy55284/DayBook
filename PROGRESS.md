@@ -5,6 +5,7 @@ Newest entry first.
 ## 2026-12-26 — Week view: daily trades moved higher
 **Done**
 - In the Week **List** view the week summary card ("Solid week") now sits below the days and the commission row, so the trades show sooner (`components/CalendarView.tsx`). Month view unchanged.
+- The **Total P&L** card is shorter on the Week view only (`.total-card.compact`).
 - Typecheck, tests and build pass; checked in a phone-sized browser with made-up data.
 
 ---

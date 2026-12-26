@@ -329,3 +329,10 @@ body {
 
 /* ---------- Customise button (Analytics and Insights) ---------- */
 .customise-btn { min-height: 40px; padding: 8px 14px; background: transparent; color: var(--accent); border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+/* ---------- Total P&L card. Shorter on the Week view, so more days fit on the screen ---------- */
+.total-card { margin-bottom: 16px; }
+.total-card.compact { padding: 12px 16px; margin-bottom: 12px; }
+.total-card.compact .big { font-size: 36px; margin-top: 0; line-height: 1.15; }
+.total-card.compact .stat-sub { margin-top: 2px; font-size: 13px; }
+.total-card.compact .total-row .spark { height: 48px; }

@@ -315,7 +315,7 @@ export default function CalendarView() {
       </div>
 
       {error && <p className="neg" role="alert">{error}</p>}
-      <div className="card" style={{ marginBottom: 16 }}>
+      <div className={mode === "week" ? "card total-card compact" : "card total-card"}>
         <div className="total-row">
           <div className="total-main">
             <div className="label">Total P&amp;L</div>
