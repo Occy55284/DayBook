@@ -26,8 +26,6 @@ export default function Settings() {
           updated {LEGAL_UPDATED}.
         </p>
       </section>
-
-      <p className="soon">Accounts and goals are coming soon.</p>
     </>
   );
 }

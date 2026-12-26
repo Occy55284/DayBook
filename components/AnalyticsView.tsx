@@ -77,7 +77,7 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
                 width={barW}
                 height={Math.max(Math.abs(y(b.value) - y(0)), 2)}
                 rx="4"
-                className={`bar ${b.value >= 0 ? "bar-up" : "bar-down"}`}
+                className={`chart-bar ${b.value >= 0 ? "bar-up" : "bar-down"}`}
                 style={{ animationDelay: `${Math.min(i * 30, 600)}ms` }}
                 fill={b.value >= 0 ? "url(#bar-green)" : "url(#bar-red)"}
                 stroke={highlight === i ? "var(--accent)" : "none"}

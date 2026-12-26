@@ -71,7 +71,7 @@ body { font-family: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans
 .weekrow .v { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; flex: 1; }
 .weekrow .arrow { color: var(--muted); }
 
-.dow, .grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.dow, .grid5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .dow { margin: 8px 0; text-align: center; color: var(--muted); font-weight: 700; letter-spacing: 1px; }
 .cell { aspect-ratio: 1/1.1; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-family: inherit; color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 18px; font-weight: 600; padding: 2px; }
 .cell.empty { background: transparent; }

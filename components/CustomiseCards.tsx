@@ -33,7 +33,7 @@ export default function CustomiseCards({ cards, alwaysShown }: {
   return (
     <>
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
-        <button type="button" className="b-cancel" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className="customise-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Done" : hiddenHere ? `Customise (${hiddenHere} hidden)` : "Customise"}
         </button>
       </div>
