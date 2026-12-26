@@ -358,22 +358,6 @@ export default function CalendarView() {
 
       {mode === "week" && weekView === "list" && (
         <>
-          {weekVibe && (
-            <PeriodHero
-              vibe={weekVibe}
-              wins={summary.wins}
-              losses={summary.losses}
-              traded={tradedThisWeek}
-              resetKey={toKey(monday)}
-              dots={weekDays(monday).map((d, i) => {
-                const k = toKey(d), v = trades[k];
-                return { key: k, label: TRADING_DAYS[i][0], state: resultState(v), today: k === todayKey };
-              })}
-              dotsLabel={`Daily results: ${weekDays(monday).map((d, i) => `${TRADING_DAYS[i]} ${resultState(trades[toKey(d)])}`).join(", ")}`}
-              best={summary.best ? `${TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.best!.key)]} ${money(summary.best.value)}` : undefined}
-              worst={summary.worst ? `${TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.worst!.key)]} ${money(summary.worst.value)}` : undefined}
-            />
-          )}
           {weekDays(monday).map((d, i) => {
             const k = toKey(d);
             const v = trades[k];
@@ -438,6 +422,22 @@ export default function CalendarView() {
             </div>
             <span className="arrow" aria-hidden="true">{weekComm === undefined ? "＋" : "↗"}</span>
           </button>
+          {weekVibe && (
+            <PeriodHero
+              vibe={weekVibe}
+              wins={summary.wins}
+              losses={summary.losses}
+              traded={tradedThisWeek}
+              resetKey={toKey(monday)}
+              dots={weekDays(monday).map((d, i) => {
+                const k = toKey(d), v = trades[k];
+                return { key: k, label: TRADING_DAYS[i][0], state: resultState(v), today: k === todayKey };
+              })}
+              dotsLabel={`Daily results: ${weekDays(monday).map((d, i) => `${TRADING_DAYS[i]} ${resultState(trades[toKey(d)])}`).join(", ")}`}
+              best={summary.best ? `${TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.best!.key)]} ${money(summary.best.value)}` : undefined}
+              worst={summary.worst ? `${TRADING_DAYS[weekDays(monday).findIndex((d) => toKey(d) === summary.worst!.key)]} ${money(summary.worst.value)}` : undefined}
+            />
+          )}
         </>
       )}
 

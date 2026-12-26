@@ -2,6 +2,13 @@
 
 Newest entry first.
 
+## 2026-12-26 — Week view: daily trades moved higher
+**Done**
+- In the Week **List** view the week summary card ("Solid week") now sits below the days and the commission row, so the trades show sooner (`components/CalendarView.tsx`). Month view unchanged.
+- Typecheck, tests and build pass; checked in a phone-sized browser with made-up data.
+
+---
+
 ## 2026-12-26 — Four display fixes after a review of the app
 **Done**
 - Bar charts showed small dots instead of bars: the chart bars shared the class name `bar` with the progress bars, whose fixed height squashed them. They are now `chart-bar`.
