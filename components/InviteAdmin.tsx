@@ -1,9 +1,10 @@
 "use client";
+import { formatDate } from "@/lib/dates";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Invite, inviteStatus, shareMessage } from "@/lib/invites";
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const shortDate = (iso: string) => formatDate(new Date(iso));
 
 // For the owner only: make invite codes, copy a message to send, and see who has used one.
 // (Anyone who isn't an admin never sees this: the database simply returns nothing for them.)

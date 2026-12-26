@@ -1,6 +1,6 @@
 "use client";
 import { useMemo } from "react";
-import { fromKey, monthName } from "@/lib/dates";
+import { fromKey, monthName, formatDate } from "@/lib/dates";
 import { capitalSummary } from "@/lib/capital";
 import { BarChart } from "./AnalyticsView";
 import {
@@ -18,7 +18,7 @@ const monthLabel = (month: string, withYear = true) => {
 };
 // The table and chart show the latest months only, so they stay readable after years of data.
 const SHOWN_MONTHS = 12;
-const day = (key: string) => fromKey(key).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const day = (key: string) => formatDate(fromKey(key));
 // With fewer logged days than this, the figures are only a first impression.
 const ENOUGH_DAYS = 20;
 
@@ -129,7 +129,7 @@ export default function CopyReportView() {
         <div className="label">Return on capital, month by month</div>
         {highlights.average === null ? (
           <p className="amount-hint muted" style={{ marginTop: 8 }}>
-            Add your starting balance or own money in the &ldquo;Return on your money&rdquo; card on the Analytics tab,
+            Add your starting balance or own money in the &ldquo;Return on your money&rdquo; card under My money on the Analytics tab,
             and each month&rsquo;s profit will be shown as a % of your account.
           </p>
         ) : (

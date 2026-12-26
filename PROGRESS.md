@@ -2,6 +2,15 @@
 
 Newest entry first.
 
+## 2026-12-26 — One date style, shorter Analytics and Insights
+**Done**
+- Dates read "Mon 21 Dec" everywhere (helpers `formatDate` / `dayMonth` in `lib/dates.ts`); week ranges read "21 – 25 Dec 2026", including on the share card.
+- **Analytics** has two buttons: **Results** (totals, target, share, tiles, charts) and **My money** (return on your money, lot size).
+- **Insights** has two buttons: **Weekdays** and **Copy trader** (`components/PageTabs.tsx`). Customise lists only the cards in the section on screen.
+- The "Add your starting balance" link opens My money.
+
+---
+
 ## 2026-12-26 — Year view: dash for empty months
 **Done** (`components/CalendarView.tsx`)
 - A month with nothing entered shows a grey dash instead of a green zero. A month that really broke even still shows the zero.

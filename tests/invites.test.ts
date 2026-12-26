@@ -47,7 +47,7 @@ describe("shareMessage", () => {
     const m = shareMessage("K7QM-X2PA-9WTD", "https://daybook.example", "2026-11-27T12:00:00Z");
     expect(m).toContain("K7QM-X2PA-9WTD");
     expect(m).toContain("https://daybook.example");
-    expect(m).toContain("27 November");
+    expect(m).toContain("Fri 27 Nov");
     expect(m).toContain("Join with an invite code");
   });
 

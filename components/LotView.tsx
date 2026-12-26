@@ -1,14 +1,12 @@
 "use client";
+import { formatDate, fromKey } from "@/lib/dates";
 import { lotText } from "@/lib/finance";
 import { BALANCE_PER_STEP, LOT_STEP, countdown, isOverLot, lotStep } from "@/lib/lots";
 import type { RecentAverage } from "@/lib/lots";
 import { useFmt } from "./Privacy";
 
-const dayText = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-const shortDay = (key: string) => {
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-};
+const dayText = formatDate;
+const shortDay = (key: string) => formatDate(fromKey(key));
 
 // The lot size your account supports (0.01 lots for every £1,000), how close you are to the next step,
 // and a countdown based on your recent average. It only shows what it is given, so it can be tried with any numbers.

@@ -73,8 +73,8 @@ describe("month grid", () => {
 
 describe("helpers", () => {
   it("formatWeekRange", () => {
-    expect(formatWeekRange(d(2026, 11, 9))).toBe("Nov 9 – 13, 2026");
-    expect(formatWeekRange(d(2026, 11, 30))).toBe("Nov 30 – Dec 4, 2026");
+    expect(formatWeekRange(d(2026, 11, 9))).toBe("9 – 13 Nov 2026");
+    expect(formatWeekRange(d(2026, 11, 30))).toBe("30 Nov – 4 Dec 2026");
   });
 
   it("toKey and fromKey round-trip", () => {
