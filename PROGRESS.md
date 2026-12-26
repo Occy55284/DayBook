@@ -2,6 +2,12 @@
 
 Newest entry first.
 
+## 2026-12-26 — Brighter grey text
+**Done** (`app/terminal.css`)
+- The grey text colour is lighter (`--muted`), and the two dimmest labels ("Upcoming" and the target ring's "tick = pace") are lifted too. Easier to read on a phone.
+
+---
+
 ## 2026-12-26 — Week view: daily trades moved higher
 **Done**
 - In the Week **List** view the week summary card ("Solid week") now sits below the days and the commission row, so the trades show sooner (`components/CalendarView.tsx`). Month view unchanged.

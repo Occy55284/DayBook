@@ -1,7 +1,7 @@
 /* Daybook's look: a trading-desk "terminal". Mono type, grid paper, neon LED glow, corner brackets.
    Loaded after globals.css, so these rules refine the base styles there. */
 /* colours: electric blue is the brand colour; green is kept for profit and red for loss */
-:root { --bg:#03060d; --text:#dbe9ff; --muted:#7f97b8; --line:#16294b; --green:#3dff8b; --red:#ff4d6d; --card:#0a1220; --accent:#3b9eff; --accent-rgb:59,158,255; --accent-dark:#1c5fb8; --on-accent:#031328; color-scheme:dark; }
+:root { --bg:#03060d; --text:#dbe9ff; --muted:#a9bdda; --line:#16294b; --green:#3dff8b; --red:#ff4d6d; --card:#0a1220; --accent:#3b9eff; --accent-rgb:59,158,255; --accent-dark:#1c5fb8; --on-accent:#031328; color-scheme:dark; }
 body {
   font-family: "JetBrains Mono Variable", ui-monospace, "SF Mono", monospace;
   background:
@@ -119,7 +119,7 @@ body {
 .tr-text .target-line { font-size: 24px; line-height: 1.15; }
 .tr-text .target-line .muted { display: block; font-size: 15px; margin-top: 2px; }
 .tr-status { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
-.tr-key { color: #4a6285; }
+.tr-key { color: #7f97b8; }
 .tr-reached .tr-ring, .tr-onTrack .tr-ring { --ring: var(--green); --ring-rgb: 61, 255, 139; }
 .tr-behind .tr-ring { --ring: #fbbf24; --ring-rgb: 251, 191, 36; }
 .tr-missed .tr-ring { --ring: var(--red); --ring-rgb: 255, 77, 109; }
@@ -256,7 +256,7 @@ body {
 .weekrow.today { animation: todayPulse 2.6s ease-in-out infinite; }
 @keyframes todayPulse { 0%, 100% { box-shadow: 0 0 0 1px var(--accent), 0 0 12px rgba(var(--accent-rgb),.18); } 50% { box-shadow: 0 0 0 1px var(--accent), 0 0 28px rgba(var(--accent-rgb),.45); } }
 .weekrow .v small.crown { color: #ffc83d; font-weight: 700; }
-.weekrow .v .upcoming { font-size: 15px; font-weight: 600; color: #4a6285; text-transform: uppercase; letter-spacing: .12em; }
+.weekrow .v .upcoming { font-size: 15px; font-weight: 600; color: #7f97b8; text-transform: uppercase; letter-spacing: .12em; }
 @media (prefers-reduced-motion: reduce) { .weekrow.today, .wh-dot { animation: none; } }
 
 /* Win-streak badge under the amount */
