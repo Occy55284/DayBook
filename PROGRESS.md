@@ -2,6 +2,20 @@
 
 Newest entry first.
 
+## 2026-12-26 — Brighter grey text
+**Done** (`app/terminal.css`)
+- The grey text colour is lighter (`--muted`), and the two dimmest labels ("Upcoming" and the target ring's "tick = pace") are lifted too. Easier to read on a phone.
+
+---
+
+## 2026-12-26 — Week view: daily trades moved higher
+**Done**
+- In the Week **List** view the week summary card ("Solid week") now sits below the days and the commission row, so the trades show sooner (`components/CalendarView.tsx`). Month view unchanged.
+- The **Total P&L** card is shorter on the Week view only (`.total-card.compact`).
+- Typecheck, tests and build pass; checked in a phone-sized browser with made-up data.
+
+---
+
 ## 2026-12-26 — Four display fixes after a review of the app
 **Done**
 - Bar charts showed small dots instead of bars: the chart bars shared the class name `bar` with the progress bars, whose fixed height squashed them. They are now `chart-bar`.
