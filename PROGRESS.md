@@ -2,6 +2,18 @@
 
 Newest entry first.
 
+## 2026-12-26 — Four display fixes after a review of the app
+**Done**
+- Bar charts showed small dots instead of bars: the chart bars shared the class name `bar` with the progress bars, whose fixed height squashed them. They are now `chart-bar`.
+- Month view was a few pixels too wide on a phone, cutting off Friday. The five columns can now shrink to fit.
+- The **Customise** button now matches the app's style.
+- Removed "Accounts and goals are coming soon" from Settings.
+- Typecheck, tests and build pass; checked in a phone-sized browser with made-up data (not on a real phone).
+
+**Ideas not started:** show the week's days higher up, brighter grey text, calmer empty months in Year view, shorter Analytics and Insights pages, one date style everywhere.
+
+---
+
 ## 2026-12-21 — Combined total of all accounts
 **Why:** with two accounts, the customer wanted to see one overall total.
 
