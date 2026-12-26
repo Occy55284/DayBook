@@ -19,6 +19,14 @@ Newest entry first.
 
 ---
 
+## 2026-12-20 — New lightning-bolt logo
+**Done** (#84)
+- The bull and bear logo is replaced by the lightning-bolt design.
+- `public/logo-mark.png` is the bolt on its own (header, sign-in screen, share card), with the name written as text next to it.
+- `app/icon.png` and `app/apple-icon.png` are the full logo with the name (browser tab and phone home screen).
+
+---
+
 ## 2026-12-18 — Two (or more) separate trading accounts
 **Why:** the broker asked for the copy trading accounts to be split, so Daybook needs a second account that is fully separate from the first.
 
@@ -45,6 +53,22 @@ Newest entry first.
 - **Honest commission label:** the card used to always say "after commission", even before the Sunday commission was logged. It now says "before commission" until a commission is logged in that week (or month), then "after commission" (`commissionTaken` in `lib/share-card.ts`, with tests).
 - **Whole card:** a bigger main number, a faint starfield, a stronger glow behind the number, a "TRADING JOURNAL" tagline under the name, the three stats now in their own panels, and a tidier footer with the web address and an "INVITE ONLY" badge.
 - **Month card:** unchanged apart from the shared polish. It keeps its calendar heat map and running-total line.
+
+## 2026-12-16 — Withdraw button
+**Done** (#81, `components/CapitalView.tsx`)
+- A **Withdraw** button next to **Add capital** on the "Return on your money" card opens the same form, already set to Withdrawal.
+- It warns, but does not stop you, if the amount is more than the account balance.
+- Withdrawals do not change your profit or % return.
+
+---
+
+## 2026-12-15 — Chart polish
+**Done** (#78 to #80, `components/AnalyticsView.tsx`)
+- The Daily profit & loss and Running total charts have a header with a headline number.
+- Bars have a glowing gradient and grow in.
+- Dotted guide lines were tried and then removed to make the charts easier to read. The amber target pace line stays.
+
+---
 
 ## 2026-12-15 — Jazzed-up cards: share card, Week and Month hero cards, target progress ring
 **Why:** the customer wanted the share card and the Calendar cards to look more exciting. Done in small steps, each as its own pull request, with the customer trying each one on a phone before the next (#70 to #76).
