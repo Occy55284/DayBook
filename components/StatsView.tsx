@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { formatWeekRange, fromKey } from "@/lib/dates";
 import {
   bestAndWorstWeek, bestAndWorstWeekday, weekSummaries, weekdayStats,
@@ -7,6 +7,7 @@ import {
 import { STATS_CARDS } from "@/lib/cards";
 import { BarChart } from "./AnalyticsView";
 import CopyReportView from "./CopyReportView";
+import PageTabs from "./PageTabs";
 import CustomiseCards, { useCardChoices } from "./CustomiseCards";
 import { useData } from "./DataProvider";
 import { LoadError, Skeleton } from "./LoadState";
@@ -14,10 +15,14 @@ import { useFmt } from "./Privacy";
 
 const cls = (n: number) => (n > 0 ? "pos" : n < 0 ? "neg" : "");
 
+const COPY_CARDS = STATS_CARDS.filter((c) => c.id === "stats-copy-report");
+const WEEKDAY_CARDS = STATS_CARDS.filter((c) => c.id !== "stats-copy-report");
+
 export default function StatsView() {
   const { trades, commissions, ready, failed, error, reload } = useData();
   const { money } = useFmt();
   const { show } = useCardChoices();
+  const [tab, setTab] = useState<"weekdays" | "copy">("weekdays");
 
   const stats = useMemo(() => weekdayStats(trades), [trades]);
   const { best, worst } = useMemo(() => bestAndWorstWeekday(stats), [stats]);
@@ -38,7 +43,17 @@ export default function StatsView() {
 
   return (
     <>
-      <CustomiseCards cards={STATS_CARDS} alwaysShown="Best trading day" />
+      <PageTabs label="Insights section" value={tab} onChange={setTab}
+        tabs={[{ id: "weekdays", label: "Weekdays" }, { id: "copy", label: "Copy trader" }]} />
+
+      {tab === "copy" ? (
+        <>
+          <CustomiseCards cards={COPY_CARDS} />
+          {show("stats-copy-report") ? <CopyReportView /> : <p className="soon">The copy report is hidden. Tap Customise to show it.</p>}
+        </>
+      ) : (
+        <>
+      <CustomiseCards cards={WEEKDAY_CARDS} alwaysShown="Best trading day" />
 
       <div className="card" style={{ marginBottom: 12 }}>
         <div className="label">Best trading day</div>
@@ -112,7 +127,8 @@ export default function StatsView() {
         </div>
       )}
 
-      {show("stats-copy-report") && <CopyReportView />}
+        </>
+      )}
     </>
   );
 }

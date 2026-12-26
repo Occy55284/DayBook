@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import type { CSSProperties } from "react";
 import { packBubbles } from "@/lib/bubbles";
-import { fromKey } from "@/lib/dates";
+import { fromKey, formatDate } from "@/lib/dates";
 import { useFmt } from "./Privacy";
 
 // Floating bubbles, one per item. Bigger bubble = bigger amount. Tap a bubble to open it.
@@ -41,7 +41,7 @@ export default function BubbleView({
           const kind = e.kind ?? "day";
           const ghost = e.value === null;
           const px = b.r * unitPx; // radius on a full-size screen
-          const label = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+          const label = formatDate(d);
           const style = {
             left: `${((b.x - b.r) / packed.width) * 100}%`,
             top: `${((b.y - b.r) / packed.height) * 100}%`,
@@ -57,7 +57,7 @@ export default function BubbleView({
             kind === "commission"
               ? ghost ? `${label}, no commission entered yet. Add the commission.` : `${label}, commission of ${money(e.value!)}. Open it.`
               : ghost ? `${label}, no trade yet. Add a trade.` : `${label}, ${e.value! >= 0 ? "profit" : "loss"} of ${money(Math.abs(e.value!))}. Open this day.`;
-          const dateText = kind === "commission" ? "Sun" : `${d.getDate()} ${d.toLocaleDateString("en-GB", { weekday: "short" })}`;
+          const dateText = kind === "commission" ? "Sun" : `${formatDate(d).split(" ")[0]} ${d.getDate()}`;
           const amountText = ghost ? "＋" : kind === "commission" ? signed(-e.value!) : signed(e.value!);
           return (
             <button

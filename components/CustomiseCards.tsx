@@ -14,7 +14,7 @@ export function useCardChoices() {
 
 export default function CustomiseCards({ cards, alwaysShown }: {
   cards: readonly { id: CardId; label: string }[];
-  alwaysShown: string;
+  alwaysShown?: string;
 }) {
   const { settings, saveSettings } = useData();
   const [open, setOpen] = useState(false);
@@ -43,7 +43,7 @@ export default function CustomiseCards({ cards, alwaysShown }: {
           <div className="label">Choose what to show</div>
           <p className="amount-hint muted" style={{ marginTop: 6 }}>
             Untick anything you don&apos;t want to see. It is saved on your account, so it stays the same on every device.
-            {" "}{alwaysShown} always shows.
+            {alwaysShown ? ` ${alwaysShown} always shows.` : ""}
           </p>
           {cards.map((c) => (
             <label key={c.id} className="share-toggle">

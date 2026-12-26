@@ -42,7 +42,7 @@ describe("buildWeekShareCard", () => {
 
   it("is one Monday-Friday row", () => {
     expect(card.kind).toBe("week");
-    expect(card.label).toBe("Dec 7 – 11, 2026");
+    expect(card.label).toBe("7 – 11 Dec 2026");
     expect(card.rows).toHaveLength(1);
     expect(card.rows[0].map((c) => c?.day)).toEqual([7, 8, 9, 10, 11]);
     expect(card.rows[0][0]).toMatchObject({ value: 20, level: 4 });

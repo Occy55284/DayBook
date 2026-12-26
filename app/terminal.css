@@ -336,3 +336,7 @@ body {
 .total-card.compact .big { font-size: 36px; margin-top: 0; line-height: 1.15; }
 .total-card.compact .stat-sub { margin-top: 2px; font-size: 13px; }
 .total-card.compact .total-row .spark { height: 48px; }
+
+/* ---------- The two buttons that split Analytics and Insights ---------- */
+.page-tabs { display: flex; width: 100%; }
+.page-tabs button { flex: 1; min-height: 40px; }

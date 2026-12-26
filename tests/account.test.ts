@@ -45,7 +45,7 @@ describe("AccountView", () => {
     const html = renderToStaticMarkup(createElement(AccountView, { balance: null }));
     expect(visible(html)).toContain("Add your starting balance");
     expect(visible(html)).not.toMatch(/[0-9]/);
-    expect(html).toContain('href="/analytics"');
+    expect(html).toContain('href="/analytics#money"');
   });
 
   it("inside the app it starts masked, until the saved privacy choice has been read", () => {

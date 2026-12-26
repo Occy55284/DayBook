@@ -1,6 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
-import { addDays, formatWeekRange, fromKey, monthName, weekStart } from "@/lib/dates";
+import { useEffect, useMemo, useState } from "react";
+import { addDays, formatWeekRange, fromKey, monthName, weekStart, formatDate } from "@/lib/dates";
 import {
   Bar, Period, barsForPeriod, currentStreak, entriesInPeriod, runningTotal, summarise,
 } from "@/lib/analytics";
@@ -8,6 +8,8 @@ import { realDays } from "@/lib/finance";
 import { pacePoints } from "@/lib/target";
 import { HIDEABLE_CARDS } from "@/lib/cards";
 import { smoothPath } from "@/lib/curve";
+import PageTabs from "./PageTabs";
+import { SHOW_MONEY } from "./AccountView";
 import CustomiseCards, { useCardChoices } from "./CustomiseCards";
 import { useData } from "./DataProvider";
 import { LoadError, Skeleton } from "./LoadState";
@@ -19,8 +21,7 @@ import TargetCard from "./TargetCard";
 import ShareMonthCard from "./ShareMonthCard";
 
 const cls = (n: number) => (n > 0 ? "pos" : n < 0 ? "neg" : "");
-const shortDate = (key: string) =>
-  fromKey(key).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const shortDate = (key: string) => formatDate(fromKey(key));
 
 const W = 340;
 const H = 170;
@@ -171,7 +172,6 @@ export function TargetEquityChart({ points, target, year, month }: {
   const area = `${line} L${x(last.x).toFixed(1)},${y(0).toFixed(1)} L${x(0).toFixed(1)},${y(0).toFixed(1)} Z`;
   const first = new Date(year, month, 1);
   const end = new Date(year, month + 1, 0);
-  const dayLabel = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
   return (
     <svg key={`${pts.length}-${last.x}-${last.y}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Running total against the pace needed for your monthly target" className="chart">
@@ -188,17 +188,28 @@ export function TargetEquityChart({ points, target, year, month }: {
       <text x={x(1)} y={y(target) - 8} textAnchor="end" fontSize="11" fontWeight="700" fill="#fbbf24">Target {moneyCompact(target)}</text>
       <path className="eq-line" pathLength={1} style={{ color: colour }} d={line} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       <LiveDot cx={x(last.x)} cy={y(last.y)} colour={colour} />
-      <text x={PAD.left} y={H - 6} fontSize="11" fill="var(--muted)">{dayLabel(first)}</text>
-      <text x={W - PAD.right} y={H - 6} textAnchor="end" fontSize="11" fill="var(--muted)">{dayLabel(end)}</text>
+      <text x={PAD.left} y={H - 6} fontSize="11" fill="var(--muted)">{formatDate(first)}</text>
+      <text x={W - PAD.right} y={H - 6} textAnchor="end" fontSize="11" fill="var(--muted)">{formatDate(end)}</text>
     </svg>
   );
 }
+
+const MONEY_CARDS = HIDEABLE_CARDS.filter((c) => c.id === "capital" || c.id === "lot");
+const RESULT_CARDS = HIDEABLE_CARDS.filter((c) => c.id !== "capital" && c.id !== "lot");
 
 export default function AnalyticsView() {
   const { trades, commissions, settings, ready, failed, error, reload } = useData();
   const { show } = useCardChoices();
   const { money } = useFmt();
   const [mode, setMode] = useState<Period>("month");
+  const [tab, setTab] = useState<"results" | "money">("results");
+  // The "add your starting balance" link at the top of the screen goes straight to My money.
+  useEffect(() => {
+    const showMoney = () => setTab("money");
+    if (window.location.hash === "#money") showMoney();
+    window.addEventListener(SHOW_MONEY, showMoney);
+    return () => window.removeEventListener(SHOW_MONEY, showMoney);
+  }, []);
   // Start on this week (at the weekend, the week that just ended).
   const [anchor, setAnchor] = useState<Date>(() => new Date());
   const year = anchor.getFullYear();
@@ -239,6 +250,19 @@ export default function AnalyticsView() {
 
   return (
     <>
+      <PageTabs label="Analytics section" value={tab} onChange={setTab}
+        tabs={[{ id: "results", label: "Results" }, { id: "money", label: "My money" }]} />
+
+      {tab === "money" ? (
+        <>
+          {error && <p className="neg" role="alert">{error}</p>}
+          <CustomiseCards cards={MONEY_CARDS} />
+          {show("capital") && <CapitalCard />}
+          {show("lot") && <LotCard />}
+          {!show("capital") && !show("lot") && <p className="soon">Both cards are hidden. Tap Customise to show them.</p>}
+        </>
+      ) : (
+        <>
       <div className="seg">
         {(["week", "month", "year", "all"] as Period[]).map((m) => (
           <button key={m} className={mode === m ? "on" : ""} aria-pressed={mode === m} onClick={() => setMode(m)}>
@@ -255,7 +279,7 @@ export default function AnalyticsView() {
 
       {error && <p className="neg" role="alert">{error}</p>}
 
-      <CustomiseCards cards={HIDEABLE_CARDS} alwaysShown="Net P&L" />
+      <CustomiseCards cards={RESULT_CARDS} alwaysShown="Net P&L" />
 
       <div className="card" style={{ marginBottom: 12 }}>
         <div className="label">Net P&amp;L</div>
@@ -273,10 +297,6 @@ export default function AnalyticsView() {
       {show("target") && mode === "month" && <TargetCard net={realNet} year={year} month={month} />}
 
       {show("share") && (mode === "month" || mode === "week") && <ShareMonthCard mode={mode} anchor={anchor} />}
-
-      {show("capital") && <CapitalCard />}
-
-      {show("lot") && <LotCard />}
 
       {entries.length === 0 ? (
         <p className="soon">No trades in this period yet.</p>
@@ -349,6 +369,8 @@ export default function AnalyticsView() {
               <EquityChart points={curve} />
             )}
           </div>}
+        </>
+      )}
         </>
       )}
     </>

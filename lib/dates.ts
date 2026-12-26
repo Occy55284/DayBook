@@ -60,10 +60,14 @@ export function monthGrid(year: number, month: number): (Date | null)[][] {
   return rows.filter((r) => r.some(Boolean));
 }
 
+// Every date in the app is written the same way: "Mon 21 Dec". Always three-letter months ("Sep", not "Sept").
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export const dayMonth = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+export const formatDate = (d: Date) => `${DAY_NAMES[d.getDay()]} ${dayMonth(d)}`;
+
+// "21 – 25 Dec 2026", or "30 Nov – 4 Dec 2026" when the week spans two months.
 export function formatWeekRange(start: Date): string {
   const end = addDays(start, 4);
-  const m = (d: Date) => MONTHS[d.getMonth()].slice(0, 3);
-  return start.getMonth() === end.getMonth()
-    ? `${m(start)} ${start.getDate()} – ${end.getDate()}, ${end.getFullYear()}`
-    : `${m(start)} ${start.getDate()} – ${m(end)} ${end.getDate()}, ${end.getFullYear()}`;
+  const from = start.getMonth() === end.getMonth() ? String(start.getDate()) : dayMonth(start);
+  return `${from} – ${dayMonth(end)} ${end.getFullYear()}`;
 }

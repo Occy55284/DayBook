@@ -1,9 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  TRADING_DAYS, addDays, commissionSunday, formatWeekRange, fromKey,
-  monthGrid, monthName, toKey, weekDays, weekStart,
-} from "@/lib/dates";
+import { TRADING_DAYS, addDays, commissionSunday, formatWeekRange, fromKey, monthGrid, monthName, toKey, weekDays, weekStart, formatDate } from "@/lib/dates";
 import { lastLotBefore, lotText, suggestedCommission, weekNetBeforeSunday } from "@/lib/finance";
 import { accountBalance, pctText } from "@/lib/capital";
 import { balanceBefore, capitalOn, commissionPreview, dayPreview } from "@/lib/balance";
@@ -29,8 +26,7 @@ type Editing = { key: string; kind: "day" | "commission" } | null;
 const resultState = (v: number | undefined): "win" | "loss" | "flat" | "none" => (v === undefined ? "none" : v > 0 ? "win" : v < 0 ? "loss" : "flat");
 const cls = (n: number | undefined) => (n === undefined ? "" : n >= 0 ? "pos" : "neg");
 const LOT_CHOICES = [0.01, 0.02, 0.03, 0.04, 0.05];
-const shortDate = (key: string) =>
-  fromKey(key).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const shortDate = (key: string) => formatDate(fromKey(key));
 
 // Sum of all values whose date key starts with `prefix` (e.g. "2026-11").
 function sumPrefix(map: DayMap, prefix: string) {
@@ -518,7 +514,7 @@ export default function CalendarView() {
                 </div>
                 {rowComm !== undefined && (
                   <button className="comm-strip" onClick={() => openCommission(rowSunday)}>
-                    Sun {shortDate(rowSunday)} · Commission −{money(rowComm)}
+                    {shortDate(rowSunday)} · Commission −{money(rowComm)}
                   </button>
                 )}
               </div>
@@ -591,7 +587,7 @@ export default function CalendarView() {
             aria-labelledby="dialog-title"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 id="dialog-title">{fromKey(editing.key).toDateString()}</h2>
+            <h2 id="dialog-title">{formatDate(fromKey(editing.key))} {fromKey(editing.key).getFullYear()}</h2>
 
             <div className="field-label" style={{ marginTop: 0 }}>
               {editing.kind === "day" ? "Enter the day as" : "Enter the commission as"}
