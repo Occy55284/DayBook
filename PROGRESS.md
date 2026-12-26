@@ -2,6 +2,12 @@
 
 Newest entry first.
 
+## 2026-12-26 — Year view: dash for empty months
+**Done** (`components/CalendarView.tsx`)
+- A month with nothing entered shows a grey dash instead of a green zero. A month that really broke even still shows the zero.
+
+---
+
 ## 2026-12-26 — Brighter grey text
 **Done** (`app/terminal.css`)
 - The grey text colour is lighter (`--muted`), and the two dimmest labels ("Upcoming" and the target ring's "tick = pace") are lifted too. Easier to read on a phone.
