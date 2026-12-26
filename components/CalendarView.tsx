@@ -532,6 +532,8 @@ export default function CalendarView() {
           {Array.from({ length: 12 }, (_, m) => {
             const p = `${year}-${String(m + 1).padStart(2, "0")}`;
             const t = sumPrefix(trades, p) - sumPrefix(commissions, p);
+            // Nothing entered at all is not the same as breaking even, so it gets a dash instead of a green zero.
+            const empty = ![trades, commissions].some((map) => Object.keys(map).some((k) => k.startsWith(p)));
             return (
               <button
                 key={m}
@@ -546,7 +548,11 @@ export default function CalendarView() {
                     return <i key={i} className={v === undefined ? "" : v >= 0 ? "win" : "loss"} />;
                   })}
                 </div>
-                <div className={`t ${t === 0 ? "pos" : cls(t)}`}>{money(t)}</div>
+                {empty ? (
+                  <div className="t muted"><span aria-hidden="true">—</span><span className="sr-only">no trades</span></div>
+                ) : (
+                  <div className={`t ${t === 0 ? "pos" : cls(t)}`}>{money(t)}</div>
+                )}
               </button>
             );
           })}
