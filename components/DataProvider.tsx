@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { DEFAULT_ACCOUNT, loadSavedAccount, pickAccount, saveAccount } from "@/lib/accounts";
 import {
-  Balances, CapitalEntry, Commissions, Lots, Settings, Trades, useAccounts, useCapital, useCommissions, useSettings, useTrades,
+  Balances, CapitalEntry, Commissions, Lots, Notes, Settings, Trades, useAccounts, useCapital, useCommissions, useSettings, useTrades,
 } from "@/lib/store";
 
 // Loads your data ONCE when you sign in and shares it with every screen,
@@ -15,6 +15,7 @@ type Data = {
   trades: Trades;
   lots: Lots;
   balances: Balances;
+  notes: Notes;
   commissions: Commissions;
   settings: Settings;
   setDay: ReturnType<typeof useTrades>["setDay"];
@@ -64,6 +65,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       trades: t.trades,
       lots: t.lots,
       balances: t.balances,
+      notes: t.notes,
       commissions: c.commissions,
       settings: s.settings,
       setDay: t.setDay,

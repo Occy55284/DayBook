@@ -16,6 +16,7 @@ create table public.pnl_entries (
   amount numeric not null,
   lot_size numeric check (lot_size is null or lot_size > 0), -- display only, never used in sums
   closing_balance numeric check (closing_balance is null or closing_balance >= 0), -- the broker balance typed for the day (the amount was worked out from it); reference only
+  note text check (note is null or char_length(note) <= 200), -- your short note about the day
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (user_id, account, entry_date)
@@ -199,3 +200,6 @@ grant execute on function public.create_invite(text, integer) to authenticated;
 -- 2026-12-11  pnl_settings.hidden_cards added (list of Insights card ids the customer hid; empty = show everything).
 --             For an existing database run (BEFORE deploying the app that reads it):
 --             alter table public.pnl_settings add column if not exists hidden_cards text[] not null default '{}';
+-- 2026-12-27  pnl_entries.note added (nullable). For an existing database run (BEFORE deploying the app that reads it):
+--             alter table public.pnl_entries add column if not exists note text
+--               check (note is null or char_length(note) <= 200);

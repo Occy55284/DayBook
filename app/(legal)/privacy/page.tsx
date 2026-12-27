@@ -36,7 +36,7 @@ export default function Privacy() {
           form by the login service, so I can&rsquo;t read it. Also when your account was made and when you last signed in.
         </li>
         <li>
-          <strong>What you enter:</strong> daily profit and loss amounts, lot sizes, Sunday commission amounts, your
+          <strong>What you enter:</strong> daily profit and loss amounts, any short note you add to a day, lot sizes, Sunday commission amounts, your
           commission percentage, your monthly profit target, and any money you record going into or out of the account
           (starting balance, deposits, bonuses and withdrawals, with an optional short note).
         </li>

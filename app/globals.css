@@ -218,3 +218,13 @@ select.settings-input { width: 100%; }
 /* Inter everywhere, including buttons and boxes; small grey lines stay sentence case */
 button, input, select, textarea { font-family: inherit; }
 .label.sub { text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+/* Day notes: the box in the pop-up, the line in the week list and the dot on a month square.
+   The pop-up scrolls if it is taller than the screen. */
+.modal { max-height: 94dvh; overflow-y: auto; }
+label.field-label { display: block; }
+.modal .note-input { display: block; width: 100%; resize: none; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 1px solid #374151; background: #0b1220; color: #fff; }
+.weekrow .v { min-width: 0; }
+.weekrow .v small.daynote { display: block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--muted); }
+.cell { position: relative; }
+.note-dot { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
