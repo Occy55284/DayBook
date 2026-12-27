@@ -2,6 +2,16 @@
 
 Newest entry first.
 
+## 2026-12-27 — Day notes
+**Done**
+- Optional note (up to 200 characters) on any trading day, written in the day pop-up. Shown in the Week list (hidden in privacy
+  mode), as a dot on the Month grid, and as a new last column `note` in the CSV download. Privacy policy text mentions notes.
+- A note is stored with the day's result, so Save is disabled if there is a note but no result.
+
+**Database: do this BEFORE merging**
+- `alter table public.pnl_entries add column if not exists note text check (note is null or char_length(note) <= 200);`
+  Without it the app cannot load entries.
+
 ## 2026-12-26 — One date style, shorter Analytics and Insights
 **Done**
 - Dates read "Mon 21 Dec" everywhere (helpers `formatDate` / `dayMonth` in `lib/dates.ts`); week ranges read "21 – 25 Dec 2026", including on the share card.

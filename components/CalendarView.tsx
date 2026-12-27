@@ -16,6 +16,7 @@ import PeriodHero from "./PeriodHero";
 import type { BubbleItem } from "./BubbleView";
 import TargetCard from "./TargetCard";
 import { useData } from "./DataProvider";
+import { NOTE_MAX } from "@/lib/store";
 import { LoadError, Skeleton } from "./LoadState";
 
 type Mode = "week" | "month" | "year" | "all";
@@ -34,7 +35,7 @@ function sumPrefix(map: DayMap, prefix: string) {
 }
 
 export default function CalendarView() {
-  const { trades, lots, balances, commissions, capital, settings, setDay, setCommission, addCapital, ready, failed, error, reload } = useData();
+  const { trades, lots, balances, notes, commissions, capital, settings, setDay, setCommission, addCapital, ready, failed, error, reload } = useData();
   const { money, signed } = useFmt();
   const symbol = useCurrencySymbol();
   const privacy = usePrivacy();
@@ -81,6 +82,7 @@ export default function CalendarView() {
   const [text, setText] = useState("");
   const [lotInput, setLotInput] = useState("");
   const [commText, setCommText] = useState("");
+  const [noteText, setNoteText] = useState("");
   // After clearing a day or a commission, offer to put it back for a few seconds.
   const [undo, setUndo] = useState<{ message: string; restore: () => void } | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -105,7 +107,7 @@ export default function CalendarView() {
         closeModal();
       } else if (e.key === "Tab" && dialogRef.current) {
         const items = Array.from(
-          dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled])")
+          dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), textarea")
         );
         if (items.length === 0) return;
         const first = items[0];
@@ -132,6 +134,7 @@ export default function CalendarView() {
     rememberOpener();
     setEditing({ key, kind: "day" });
     setSaveProblem(null);
+    setNoteText(notes[key] ?? "");
     const existing = trades[key];
     setText(existing !== undefined ? String(existing) : "");
     // A day saved from a balance reopens as a balance; a day typed as profit reopens as profit.
@@ -169,14 +172,18 @@ export default function CalendarView() {
   const commBalance = editing?.kind === "commission" && entryMode === "balance"
     ? commissionPreview(capital, trades, commissions, editing.key, balanceText, settings.commissionPct) : null;
   const startTooLow = dayBalance?.kind === "start" && dayBalance.balance <= 0; // a starting balance must be above 0
+  // A note is saved together with the day's result, so warn rather than silently lose a note with no result.
+  const noteAlone = editing?.kind === "day" && noteText.trim() !== "" &&
+    (dayBalance ? dayBalance.kind === "empty" || dayBalance.kind === "start" : text.trim() === "");
   const bad =
-    editing?.kind === "commission"
+    noteAlone ||
+    (editing?.kind === "commission"
       ? commBalance
         ? commBalance.kind === "bad" || commBalance.kind === "too-high" || commBalance.kind === "needs-start"
         : commInvalid
       : dayBalance
         ? dayBalance.kind === "bad" || startTooLow || lotInvalid
-        : invalid || lotInvalid;
+        : invalid || lotInvalid);
 
   // The phone number keypad has no minus key, so this button adds/removes it.
   function toggleSign() {
@@ -197,12 +204,12 @@ export default function CalendarView() {
         setSaving(false);
         if (problem) { setSaveProblem(`Couldn't save: ${problem}`); return; }
       } else if (dayBalance.kind === "pnl") {
-        setDay(editing.key, dayBalance.pnl, lot, parseFloat(balanceText.replace(/,/g, "")));
+        setDay(editing.key, dayBalance.pnl, lot, parseFloat(balanceText.replace(/,/g, "")), noteText);
       } else {
         setDay(editing.key, null); // nothing typed: same as Clear
       }
     } else {
-      setDay(editing.key, text.trim() === "" ? null : parseFloat(text), lot);
+      setDay(editing.key, text.trim() === "" ? null : parseFloat(text), lot, null, noteText);
     }
     closeModal();
   }
@@ -220,9 +227,10 @@ export default function CalendarView() {
       const previous = trades[key];
       const previousLot = lots[key];
       const previousBalance = balances[key];
+      const previousNote = notes[key];
       if (previous !== undefined) {
         setDay(key, null);
-        setUndo({ message: `${shortDate(key)} cleared`, restore: () => setDay(key, previous, previousLot ?? null, previousBalance ?? null) });
+        setUndo({ message: `${shortDate(key)} cleared`, restore: () => setDay(key, previous, previousLot ?? null, previousBalance ?? null, previousNote) });
       }
     }
     closeModal();
@@ -386,6 +394,7 @@ export default function CalendarView() {
                   {lot !== undefined && <small>Lot {lotText(lot)}</small>}
                   {tradedThisWeek >= 2 && summary.best?.key === k && <small className="crown">⭐ Best day</small>}
                   {streak >= STREAK_MIN && <small className="streak">🔥 {streak} wins in a row</small>}
+                  {notes[k] !== undefined && !privacy.hidden && <small className="daynote">📝 {notes[k]}</small>}
                 </div>
                 <div className="meter" aria-hidden="true">
                   {v !== undefined && !privacy.hidden && (
@@ -503,6 +512,7 @@ export default function CalendarView() {
                         {lot !== undefined && (
                           <em className="lot"><span className="sr-only">lot </span>{lotText(lot)}</em>
                         )}
+                        {notes[k] !== undefined && <span className="note-dot"><span className="sr-only">has a note</span></span>}
                         {v !== undefined && !privacy.hidden && heatMax > 0 && (
                           <span className="cell-bar" aria-hidden="true">
                             <i style={{ width: `${Math.max(8, Math.round((Math.abs(v) / heatMax) * 100))}%` }} />
@@ -706,6 +716,24 @@ export default function CalendarView() {
                 {accountBalance(capital, trades, commissions) !== null && !privacy.hidden && (
                   <p className="amount-hint muted">
                     Your balance supports {lotText(lotStep(accountBalance(capital, trades, commissions)!).lot)} lots (0.01 per {symbol}1,000).
+                  </p>
+                )}
+
+                <label className="field-label" htmlFor="day-note">Note (optional)</label>
+                <textarea
+                  id="day-note"
+                  className="note-input"
+                  rows={2}
+                  maxLength={NOTE_MAX}
+                  placeholder="e.g. Big news day"
+                  value={noteText}
+                  onChange={(e) => setNoteText(e.target.value)}
+                />
+                {noteAlone && (
+                  <p className="amount-hint muted" role="status">
+                    {dayBalance?.kind === "start"
+                      ? "A starting balance has no day result, so it can't hold a note. Remove the note to save."
+                      : "Enter the day's result too: a note is saved with it."}
                   </p>
                 )}
               </>

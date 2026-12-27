@@ -15,6 +15,9 @@ export type Lots = Record<string, number>;
 // Day -> the closing balance you typed for that day (when you entered the day as a balance), e.g. { "2026-11-09": 5240 }.
 // Reference only: the day's profit or loss was worked out from it when you saved. Table: pnl_entries.closing_balance.
 export type Balances = Record<string, number>;
+// Day -> the short note you wrote about it, e.g. { "2026-11-09": "Big news day" }. Table: pnl_entries.note.
+export type Notes = Record<string, string>;
+export const NOTE_MAX = 200; // the database enforces the same limit
 // Sunday date -> broker commission paid that day, e.g. { "2026-11-15": 45.5 }.
 // Saved in Supabase (table: pnl_commissions).
 export type Commissions = Record<string, number>;
@@ -69,7 +72,7 @@ function useLatest<T>(value: T) {
 }
 
 // Put one key of a map back to what it was (or remove it if it didn't exist).
-function restoreKey(map: Record<string, number>, key: string, previous: number | undefined) {
+function restoreKey<T>(map: Record<string, T>, key: string, previous: T | undefined) {
   const next = { ...map };
   if (previous === undefined) delete next[key];
   else next[key] = previous;
@@ -86,6 +89,9 @@ export function useTrades(account: string) {
   const [balances, setBalances] = useState<Balances>({});
   const balancesRef = useRef(balances);
   balancesRef.current = balances;
+  const [notes, setNotes] = useState<Notes>({});
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
   const accountRef = useLatest(account);
 
   const { ready, failed, error, setError, reload } = useLoader(account, async (cancelled) => {
@@ -93,10 +99,11 @@ export function useTrades(account: string) {
     const all: Trades = {};
     const allLots: Lots = {};
     const allBalances: Balances = {};
+    const allNotes: Notes = {};
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase
         .from("pnl_entries")
-        .select("entry_date, amount, lot_size, closing_balance")
+        .select("entry_date, amount, lot_size, closing_balance, note")
         .eq("account", account)
         .range(from, from + 999);
       if (error) return error.message;
@@ -104,22 +111,26 @@ export function useTrades(account: string) {
         all[r.entry_date] = Number(r.amount);
         if (r.lot_size !== null) allLots[r.entry_date] = Number(r.lot_size);
         if (r.closing_balance !== null) allBalances[r.entry_date] = Number(r.closing_balance);
+        if (r.note) allNotes[r.entry_date] = r.note;
       });
       if (data.length < 1000) break;
     }
-    if (!cancelled()) { setTrades(all); setLots(allLots); setBalances(allBalances); }
+    if (!cancelled()) { setTrades(all); setLots(allLots); setBalances(allBalances); setNotes(allNotes); }
     return null;
   });
 
   // `value` is the day's profit/loss (null clears the day); `lot` is the lot size (optional);
-  // `closing` is the closing balance it was worked out from (optional; leave it out when you typed the profit directly).
-  const setDay = useCallback(async (key: string, value: number | null, lot?: number | null, closing?: number | null) => {
+  // `closing` is the closing balance it was worked out from (optional; leave it out when you typed the profit directly);
+  // `note` is your short note about the day (optional; empty means no note).
+  const setDay = useCallback(async (key: string, value: number | null, lot?: number | null, closing?: number | null, note?: string) => {
     const previousTrade = tradesRef.current[key];
     const previousLot = lotsRef.current[key];
     const previousBalance = balancesRef.current[key];
+    const previousNote = notesRef.current[key];
     const remove = value === null || Number.isNaN(value);
     const lotValue = !remove && lot !== null && lot !== undefined && !Number.isNaN(lot) ? lot : null;
     const balanceValue = !remove && closing !== null && closing !== undefined && !Number.isNaN(closing) ? closing : null;
+    const noteValue = (!remove && note?.trim()) || null;
     // Update the screen right away, then save; undo just this day if saving fails.
     setTrades((t) => {
       const next = { ...t };
@@ -139,11 +150,17 @@ export function useTrades(account: string) {
       else next[key] = balanceValue;
       return next;
     });
+    setNotes((n) => {
+      const next = { ...n };
+      if (noteValue === null) delete next[key];
+      else next[key] = noteValue;
+      return next;
+    });
     setError(null);
     const { error } = remove
       ? await supabase.from("pnl_entries").delete().eq("account", account).eq("entry_date", key)
       : await supabase.from("pnl_entries").upsert(
-          { account, entry_date: key, amount: value, lot_size: lotValue, closing_balance: balanceValue, updated_at: new Date().toISOString() },
+          { account, entry_date: key, amount: value, lot_size: lotValue, closing_balance: balanceValue, note: noteValue, updated_at: new Date().toISOString() },
           { onConflict: "user_id,account,entry_date" }
         );
     if (error) {
@@ -151,11 +168,12 @@ export function useTrades(account: string) {
       setTrades((t) => restoreKey(t, key, previousTrade));
       setLots((l) => restoreKey(l, key, previousLot));
       setBalances((b) => restoreKey(b, key, previousBalance));
+      setNotes((n) => restoreKey(n, key, previousNote));
       setError(`Couldn't save: ${error.message}`);
     }
   }, [setError, account, accountRef]);
 
-  return { trades, lots, balances, setDay, ready, failed, error, reload };
+  return { trades, lots, balances, notes, setDay, ready, failed, error, reload };
 }
 
 export function useCommissions(account: string) {
