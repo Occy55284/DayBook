@@ -256,6 +256,7 @@ body {
 .weekrow.today { animation: todayPulse 2.6s ease-in-out infinite; }
 @keyframes todayPulse { 0%, 100% { box-shadow: 0 0 0 1px var(--accent), 0 0 12px rgba(var(--accent-rgb),.18); } 50% { box-shadow: 0 0 0 1px var(--accent), 0 0 28px rgba(var(--accent-rgb),.45); } }
 .weekrow .v small.crown { color: #ffc83d; font-weight: 700; }
+.weekrow .v .holiday { font-size: 16px; font-weight: 700; color: var(--text); }
 .weekrow .v .upcoming { font-size: 15px; font-weight: 600; color: #7f97b8; text-transform: uppercase; letter-spacing: .12em; }
 @media (prefers-reduced-motion: reduce) { .weekrow.today, .wh-dot { animation: none; } }
 
