@@ -16,6 +16,7 @@ import PeriodHero from "./PeriodHero";
 import type { BubbleItem } from "./BubbleView";
 import TargetCard from "./TargetCard";
 import { useData } from "./DataProvider";
+import { holidayOn } from "@/lib/holidays";
 import { NOTE_MAX } from "@/lib/store";
 import { LoadError, Skeleton } from "./LoadState";
 
@@ -371,6 +372,7 @@ export default function CalendarView() {
             const base = capital.length === 0 ? 0 : balanceBefore(capital, trades, commissions, k) + capitalOn(capital, k);
             const dayPct = v !== undefined && base > 0 ? (v / base) * 100 : null;
             const streak = winStreakAt(trades, k);
+            const holiday = holidayOn(k);
             return (
               <button
                 key={k}
@@ -380,7 +382,9 @@ export default function CalendarView() {
                 <div className="d">{d.getDate()}<small>{TRADING_DAYS[i]}</small></div>
                 <div className={`v ${cls(v)}`}>
                   {v === undefined ? (
-                    k > todayKey ? (
+                    holiday ? (
+                      <span className="holiday"><span aria-hidden="true">{holiday.icon} </span>{holiday.name}</span>
+                    ) : k > todayKey ? (
                       <span className="upcoming">Upcoming</span>
                     ) : (
                       <>
@@ -491,6 +495,7 @@ export default function CalendarView() {
                     const v = trades[k];
                     const lot = lots[k];
                     const state = heatClass(v);
+                    const holiday = holidayOn(k);
                     return (
                       <button
                         key={c}
@@ -501,7 +506,12 @@ export default function CalendarView() {
                           {d.getDate()}
                           <span className="sr-only"> {d.toLocaleDateString("en-GB", { weekday: "long" })}</span>
                         </span>
-                        {v === undefined ? (
+                        {v === undefined && holiday ? (
+                          <>
+                            <span aria-hidden="true">{holiday.icon}</span>
+                            <span className="sr-only">{holiday.name}</span>
+                          </>
+                        ) : v === undefined ? (
                           <>
                             <span className="dash" aria-hidden="true">—</span>
                             <span className="sr-only">no trade</span>

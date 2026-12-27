@@ -1,4 +1,5 @@
 import { addDays, fromKey, isTradingDay, toKey } from "./dates";
+import { holidayOn } from "./holidays";
 import { suggestedCommission, weekNetBeforeSunday } from "./finance";
 import type { CapitalEntry, Commissions, Trades } from "./store";
 
@@ -57,7 +58,7 @@ export function missedTradingDays(trades: Trades, key: string): number {
   const last = earlier.reduce((a, b) => (b > a ? b : a));
   let missed = 0;
   for (let d = addDays(fromKey(last), 1); toKey(d) < key; d = addDays(d, 1)) {
-    if (isTradingDay(d)) missed += 1;
+    if (isTradingDay(d) && !holidayOn(toKey(d))) missed += 1;
   }
   return missed;
 }

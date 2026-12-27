@@ -2,6 +2,11 @@
 
 Newest entry first.
 
+## 2026-12-27 — Holiday labels
+**Done**
+- Christmas Day and New Year's Day are labelled when nothing is entered (Week list and Month grid), from `lib/holidays.ts`.
+- The closing-balance "nothing entered for N days" message no longer counts them. No database changes.
+
 ## 2026-12-27 — Day notes
 **Done**
 - Optional note (up to 200 characters) on any trading day, written in the day pop-up. Shown in the Week list (hidden in privacy
