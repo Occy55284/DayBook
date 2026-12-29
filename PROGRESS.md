@@ -4,7 +4,7 @@ Newest entry first.
 
 ## 2026-12-29 — Christmas on the share card
 **Done**
-- The month share card marks Christmas Day (🎄 XMAS) and New Year's Day (🎉 NEW YEAR) when nothing is entered. No database changes.
+- The month and week share cards mark Christmas Day (🎄 XMAS) and New Year's Day (🎉 NEW YEAR) when nothing is entered. No database changes.
 
 ## 2026-12-27 — Holiday labels
 **Done**

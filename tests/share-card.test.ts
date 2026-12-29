@@ -50,6 +50,8 @@ describe("buildWeekShareCard", () => {
     expect(card.rows[0][0]).toMatchObject({ value: 20, level: 4 });
     expect(card.rows[0][1]).toMatchObject({ value: null, level: null });
   });
+  it("marks Christmas Day in its week", () =>
+    expect(buildWeekShareCard({}, {}, new Date(2026, 11, 21)).rows[0][4]).toMatchObject({ day: 25, holiday: { short: "XMAS" } }));
   it("counts only that week", () => {
     expect(card.tradedDays).toBe(1);
     expect(card.winDays).toBe(1);

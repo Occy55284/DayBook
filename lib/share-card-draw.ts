@@ -231,6 +231,12 @@ function weekBars(
         }
         if (isBest) star(ctx, cx, label - 50, 15, "#ffd76a");
       }
+    } else if (cell?.holiday) {
+      // Christmas Day (and New Year's Day) with nothing entered: its icon and name instead of the dash.
+      ctx.font = `700 40px ${MONO}`;
+      ctx.fillText(cell.holiday.icon, cx, zero - 52);
+      ctx.fillStyle = TEXT; ctx.font = `700 24px ${MONO}`;
+      ctx.fillText(cell.holiday.short, cx, zero - 16);
     } else {
       // A day with nothing logged (e.g. still to come): a quiet dash so the card does not look unfinished.
       ctx.fillStyle = "#33496e"; ctx.font = `700 36px ${MONO}`;
