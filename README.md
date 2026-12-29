@@ -17,7 +17,7 @@ after the broker's commission.
   - Either way, pick the lot size you traded (0.01, 0.02 ...). Lot size is for reference only and never affects a total.
 - **Day notes:** add an optional short note (up to 200 characters) to any day you enter. It shows under the day in the Week list,
   as a dot on the Month grid, and in the CSV download. Privacy mode hides it in the Week list.
-- **Holidays:** Christmas Day and New Year's Day are labelled on the Week list and Month grid, and are not counted as days you
+- **Holidays:** Christmas Day and New Year's Day are labelled on the Week list, Month grid and share cards, and are not counted as days you
   missed when you enter a closing balance.
 - **Sunday commission:** the broker takes a percentage (default 30%) of the week's profit on the Sunday
   after it. Each week has a **Sun** row under Friday. Tap it to enter the commission; it is filled in with
