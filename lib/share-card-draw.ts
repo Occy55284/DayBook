@@ -455,6 +455,14 @@ export function drawShareCard(
         ctx.textAlign = "left";
         ctx.font = `700 24px ${MONO}`;
         ctx.fillText(String(cell.day), x + 14, y + rowH / 2 + 8);
+        // Christmas Day (and New Year's Day) with nothing entered gets a label, so it does not look forgotten.
+        const holiday = cell.value === null && cell.holiday;
+        if (holiday) {
+          ctx.textAlign = "right";
+          ctx.fillStyle = TEXT;
+          ctx.font = `700 19px ${MONO}`;
+          ctx.fillText(`${holiday.icon} ${holiday.short}`, x + colW - 14, y + rowH / 2 + 7);
+        }
       });
     });
   }

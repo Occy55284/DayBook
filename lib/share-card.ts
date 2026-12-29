@@ -2,11 +2,12 @@ import { entriesInPeriod, runningTotal } from "./analytics";
 import { formatWeekRange, monthGrid, monthName, toKey, weekDays, weekStart } from "./dates";
 import { realDays } from "./finance";
 import { HeatLevel, heatLevel, maxAbsOf } from "./heat";
+import { holidayOn } from "./holidays";
 import type { Commissions, Trades } from "./store";
 
 // Everything the shareable "month card" (or "week card") shows, worked out from the logged days.
 // No drawing happens here, so it can be tested without a screen.
-export type ShareCell = { day: number; value: number | null; level: HeatLevel | null };
+export type ShareCell = { day: number; value: number | null; level: HeatLevel | null; holiday?: ReturnType<typeof holidayOn> };
 
 export type ShareCardModel = {
   kind: "month" | "week";
@@ -43,9 +44,10 @@ function build(
   const rows = grid.map((week) =>
     week.map((d): ShareCell | null => {
       if (!d) return null;
-      const v = trades[toKey(d)];
+      const key = toKey(d);
+      const v = trades[key];
       return v === undefined
-        ? { day: d.getDate(), value: null, level: null }
+        ? { day: d.getDate(), value: null, level: null, holiday: holidayOn(key) }
         : { day: d.getDate(), value: v, level: heatLevel(v, maxAbs) };
     })
   );

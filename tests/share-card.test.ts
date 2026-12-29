@@ -26,6 +26,8 @@ describe("buildShareCard", () => {
     expect(card.rows[0][2]).toMatchObject({ value: -40 });
     expect(card.rows[0][4]).toMatchObject({ day: 4, value: null, level: null }); // nothing logged on the 4th
   });
+  it("marks Christmas Day when nothing is entered", () =>
+    expect(card.rows[3][4]).toMatchObject({ day: 25, holiday: { short: "XMAS" } }));
   it("curve ends at the net", () => expect(card.curve[card.curve.length - 1]).toBe(card.net));
 });
 
