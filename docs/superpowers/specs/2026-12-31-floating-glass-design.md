@@ -1,6 +1,6 @@
 # Floating glass: Daybook's new-year look
 
-Status: waiting for the owner's approval.
+Status: approved by the owner, 2026-12-31.
 
 ## Why
 The owner wants a fresh look for the new year, with cards that feel 3D and less bland.

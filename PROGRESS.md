@@ -2,6 +2,20 @@
 
 Newest entry first.
 
+## 2026-12-31 — New "floating glass" look
+**Done**
+- Owner chose "floating glass" (after comparing chunky keys, floating glass and a 3D terminal as pictures).
+  It replaces the "Terminal" look: rounded see-through cards with soft shadows over blue and violet light,
+  pill-shaped switches and buttons, and a floating bottom bar.
+- Green and red day rows keep a light tint. Corner brackets, `//` before headings and grid paper are gone.
+  Font, logo, brand colour and blinking cursor stay.
+- Styling is in `app/terminal.css` (file name kept). Design note and plan are in `docs/superpowers/`.
+
+**Notes / decisions**
+- Glass is made with gradients and shadows, not live blur, so it stays quick on phones.
+- The share-your-month picture has its own colours and was not changed.
+- Checked with screenshots at 390px and 360px wide using made-up data; not yet seen on a real phone.
+
 ## 2026-12-29 — Christmas on the share card
 **Done**
 - The month and week share cards mark Christmas Day (🎄 XMAS) and New Year's Day (🎉 NEW YEAR) when nothing is entered. No database changes.

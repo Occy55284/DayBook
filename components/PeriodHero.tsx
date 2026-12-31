@@ -18,7 +18,7 @@ export default function PeriodHero({ vibe, wins, losses, traded, dots, dotsLabel
   const rate = wins + losses > 0 ? Math.round((wins / (wins + losses)) * 100) : 0;
   return (
     <div className={`week-hero ${vibe.tone}`}>
-      <div className="wh-label">// {vibe.text}</div>
+      <div className="wh-label">{vibe.text}</div>
       <div className="wh-main">
         <div className="wh-big">
           <span className={`wh-num ${vibe.tone}`}>{wins}<em>/{traded}</em></span>
