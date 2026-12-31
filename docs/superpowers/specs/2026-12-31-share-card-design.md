@@ -1,6 +1,6 @@
 # Share cards: results, plus an invite version
 
-Status: waiting for the owner's approval.
+Status: approved by the owner, 2026-12-31.
 
 ## Why
 People sharing their week or month want to show their results, not an advert. The owner also wants a

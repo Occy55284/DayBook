@@ -2,6 +2,23 @@
 
 Newest entry first.
 
+## 2026-12-31 — Share cards: a results card, plus an invite card for the owner
+**Why:** to get new people interested, without putting an advert on every member's results.
+
+**Done**
+- Redrew the week and month cards in the floating glass style (`lib/share-card-draw.ts`).
+- **Results card** (everyone): green-days score, red days and win rate, and the week or month. No sales message.
+- **Invite card** (owner only, "Invite people to Daybook" switch, off each time): headline about the app and
+  "Message me for an invite". Members can't make invite codes, so they are not offered it.
+- Amounts still hidden unless unticked. Removed the rocket, line chart, vibe tag, streak badge, best-day box and
+  "INVITE ONLY" badge. Fixes a losing day's amount overlapping the day name on the old week card.
+- New tests (`tests/share-card-draw.test.ts`): no money is drawn while amounts are hidden.
+
+**Notes / next**
+- Advertising is a separate, later piece. Check UK financial promotion rules before promoting widely (profits used
+  to attract people can count), and revisit the privacy policy, which describes a personal project.
+- Checked with made-up data; not yet tried on a real phone.
+
 ## 2026-12-31 — New "floating glass" look
 **Done**
 - Owner chose "floating glass" (after comparing chunky keys, floating glass and a 3D terminal as pictures).
@@ -13,7 +30,7 @@ Newest entry first.
 
 **Notes / decisions**
 - Glass is made with gradients and shadows, not live blur, so it stays quick on phones.
-- The share-your-month picture has its own colours and was not changed.
+- The share-your-month picture was redrawn separately the same day (see above).
 - Checked with screenshots at 390px and 360px wide using made-up data; not yet seen on a real phone.
 
 ## 2026-12-29 — Christmas on the share card
