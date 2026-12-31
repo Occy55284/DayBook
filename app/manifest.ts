@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Track daily trading profit and loss",
     start_url: "/",
     display: "standalone", // opens full-screen, without the browser address bar
-    background_color: "#03060d",
-    theme_color: "#03060d",
+    background_color: "#050a16",
+    theme_color: "#050a16",
     icons: [
       { src: "/icon.png", sizes: "512x512", type: "image/png" },
       { src: "/apple-icon.png", sizes: "180x180", type: "image/png" },

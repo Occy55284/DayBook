@@ -4,11 +4,13 @@ import { buildShareCard, buildWeekShareCard } from "@/lib/share-card";
 import { toKey, weekStart } from "@/lib/dates";
 import { CARD_H, CARD_W, SHARE_THEMES, drawShareCard } from "@/lib/share-card-draw";
 import type { ShareThemeId } from "@/lib/share-card-draw";
+import { supabase } from "@/lib/supabase";
 import { useData } from "./DataProvider";
 import { useCurrencySymbol } from "./Privacy";
 
-// "Share card" button + pop-up. Paints a branded picture of the month (or the week) with its heat calendar,
-// running total and win rate, that can be shared or saved. Amounts can be left off, so it is safe to post.
+// "Share card" button + pop-up. Paints a picture of the month (or the week) that can be shared or saved.
+// Amounts can be left off, so it is safe to post. The owner can also switch to an invite card, which
+// advertises Daybook (only the owner can make invite codes, so only the owner is offered it).
 export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week"; anchor: Date }) {
   const year = anchor.getFullYear();
   const month = anchor.getMonth();
@@ -19,6 +21,8 @@ export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week
   const [hideAmounts, setHideAmounts] = useState(true);
   const [note, setNote] = useState("");
   const [theme, setTheme] = useState<ShareThemeId>("neon");
+  const [isOwner, setIsOwner] = useState(false);
+  const [invite, setInvite] = useState(false);
   const [ready, setReady] = useState(false);     // logo and font loaded, so the card can be drawn
   const [replay, setReplay] = useState(0);       // goes up by one each time the intro animation should play again
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -34,6 +38,7 @@ export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week
 
   function show() {
     setHideAmounts(true); // always start with amounts hidden: safest for posting. Untick to show them.
+    setInvite(false);    // the advert is never on unless you switch it on this time
     setNote("");
     try {
       const saved = localStorage.getItem("daybook-share-theme");
@@ -52,6 +57,17 @@ export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week
     intro.current = true;
     setReplay((n) => n + 1);
   }
+
+  // The database only lets an admin see their own row, so finding one means this is the owner.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase.from("app_admins").select("user_id").maybeSingle();
+      if (!cancelled) setIsOwner(!!data);
+    })();
+    return () => { cancelled = true; };
+  }, [open]);
 
   // Step 1: wait for the logo and the app's font, so the picture is drawn with them.
   useEffect(() => {
@@ -72,19 +88,19 @@ export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week
     return () => { cancelled = true; };
   }, [open]);
 
-  // Step 2: draw. The first draw plays a short count-up; later changes (theme, hide amounts) just redraw at once.
+  // Step 2: draw. The first draw fades and rises into place; later changes (theme, hide amounts) just redraw at once.
   useEffect(() => {
     if (!open || !ready) return;
     const el = canvas.current;
     const ctx = el?.getContext("2d");
     if (!el || !ctx) return;
     const paint = (progress: number) =>
-      drawShareCard(ctx, model, { hideAmounts, logo: logoRef.current, currency: settings.currency, theme, progress });
+      drawShareCard(ctx, model, { hideAmounts, logo: logoRef.current, currency: settings.currency, theme, progress, invite: isOwner && invite });
     paintRef.current = paint;
     cancelAnimationFrame(rafRef.current);
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (!intro.current || reduced) { paint(1); return; }
-    const start = performance.now(), DURATION = 1200;
+    const start = performance.now(), DURATION = 700;
     const frame = (now: number) => {
       const t = Math.min(1, (now - start) / DURATION);
       paint(t);
@@ -93,7 +109,7 @@ export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week
     };
     rafRef.current = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [open, ready, model, hideAmounts, theme, settings.currency, replay]);
+  }, [open, ready, model, hideAmounts, theme, settings.currency, replay, isOwner, invite]);
 
   useEffect(() => {
     if (!open) return;
@@ -102,9 +118,10 @@ export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const suffix = isOwner && invite ? "-invite" : "";
   const fileName = mode === "week"
-    ? `daybook-week-${toKey(weekStart(anchor))}.png`
-    : `daybook-${year}-${String(month + 1).padStart(2, "0")}.png`;
+    ? `daybook-week-${toKey(weekStart(anchor))}${suffix}.png`
+    : `daybook-${year}-${String(month + 1).padStart(2, "0")}${suffix}.png`;
   // toBlob gives its answer to a callback (it returns nothing itself), so wait for the callback.
   const toBlob = () =>
     new Promise<Blob | null>((resolve) => {
@@ -170,6 +187,12 @@ export default function ShareMonthCard({ mode, anchor }: { mode: "month" | "week
               <input type="checkbox" checked={hideAmounts} onChange={(e) => setHideAmounts(e.target.checked)} />
               <span>Hide {symbol} amounts (safe to post)</span>
             </label>
+            {isOwner && (
+              <label className="share-toggle">
+                <input type="checkbox" checked={invite} onChange={(e) => setInvite(e.target.checked)} />
+                <span>Invite people to Daybook</span>
+              </label>
+            )}
             {note && <p className="muted" role="status" style={{ margin: "6px 0 0" }}>{note}</p>}
             <div className="btns">
               <button className="b-cancel" onClick={() => setOpen(false)}>Close</button>

@@ -56,7 +56,7 @@ export default function TargetCelebration() {
         ))}
       </div>
       <div className="celebrate-card">
-        <div className="celebrate-title">// TARGET HIT</div>
+        <div className="celebrate-title">TARGET HIT</div>
         <p>You reached your {monthName(month)} target. Nicely done.</p>
         <button type="button" className="b-save cap-btn" onClick={() => setShow(false)}>Nice</button>
       </div>
