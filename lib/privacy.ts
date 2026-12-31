@@ -19,7 +19,8 @@ const DOTS = "•••••";
 const build = (currency: Currency): { shown: Fmt; hidden: Fmt } => {
   const symbol = moneyParts(0, currency).symbol;
   const shown: Fmt = {
-    money: (n) => money(n, currency),
+    // The invisible U+2060 after a minus stops a line breaking between "-" and the amount.
+    money: (n) => money(n, currency).replace(/^-/, "-\u2060"),
     moneyCompact: (n) => (Number.isInteger(n) ? `${symbol}${n.toLocaleString("en-GB")}` : money(n, currency)),
     signed,
     pct: pctText,

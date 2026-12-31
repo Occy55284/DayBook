@@ -389,3 +389,18 @@ select.settings-input option { background: var(--card); }
 /* ---------- The two buttons that split Analytics and Insights ---------- */
 .page-tabs { display: flex; width: 100%; }
 .page-tabs button { flex: 1; min-height: 40px; }
+
+/* Narrow phones: nothing should stick out past the edge of the screen. */
+.months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 359px) {
+  .row2 { grid-template-columns: minmax(0, 1fr); }
+  .weekrow { gap: 10px; padding: 14px 12px; }
+  .weekrow .d { width: 36px; }
+  .weekrow.day .v, .weekrow.comm-row .v { min-width: 0; font-size: 21px; }
+  .weekrow.comm-row .v { flex: 1 1 0; font-size: 19px; }
+  .weekrow.comm-row .meter { flex: 0 0 auto; }
+  .months { gap: 6px; }
+  .mini { padding: 8px 6px 10px; }
+  .mini .mg { gap: 2px; }
+  .mini .t { font-size: 14px; }
+}

@@ -2,6 +2,13 @@
 
 Newest entry first.
 
+## 2026-12-31 — Two small display fixes
+**Done**
+- A minus sign can no longer end up on a different line from its amount (an invisible word joiner, added in `lib/privacy.ts`).
+  Downloads and the share picture are unchanged.
+- Very narrow phones (320px): the Week, Year, Analytics and Insights screens no longer slide sideways (`app/terminal.css`).
+- Checked at 320, 360 and 390px wide with made-up data; not tried on a real phone.
+
 ## 2026-12-31 — Share cards: a results card, plus an invite card for the owner
 **Why:** to get new people interested, without putting an advert on every member's results.
 

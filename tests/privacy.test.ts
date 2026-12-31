@@ -18,6 +18,13 @@ describe("makeFmt", () => {
     expect(f.moneyCompact(1250.5)).toBe("£1,250.50");
   });
 
+  it("keeps a minus sign on the same line as its amount", () => {
+    // U+2060 (word joiner) is invisible; it stops a phone splitting "-" from "£7.38" at the end of a line.
+    expect(makeFmt(false).money(-7.38)).toBe("-\u2060£7.38");
+    expect(makeFmt(false).money(7.38)).toBe("£7.38");
+    expect(money(-7.38)).toBe("-£7.38"); // the plain formatter (downloads, share picture) is unchanged
+  });
+
   it("when hidden, no digit survives in any output, for any amount", () => {
     const f = makeFmt(true);
     for (const n of [0, 5, -5, 74.35, -18.4, 1234.5, 987654.32, 1000]) {

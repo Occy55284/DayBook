@@ -38,7 +38,7 @@ describe("AccountView", () => {
   it("shows a loss-making total in the loss colour", () => {
     const html = renderToStaticMarkup(createElement(AccountView, { balance: -200 }));
     expect(html).toContain("account-val neg");
-    expect(visible(html)).toContain("-£200.00");
+    expect(visible(html)).toContain("-\u2060£200.00"); // U+2060: invisible, keeps the minus with the amount
   });
 
   it("without capital it asks for the starting balance instead of showing a number", () => {
