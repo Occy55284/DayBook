@@ -361,6 +361,9 @@ select.settings-input option { background: var(--card); }
 .chart-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-top: 8px; font-size: 11px; }
 .key-avg { color: #7cc4ff; }
 .key-gold { color: #fbbf24; }
+/* The best weekday's row in the table matches the gold bar above it. */
+.wd-best { background: linear-gradient(90deg, rgba(251,191,36,.18), rgba(251,191,36,.04)); }
+.wd-best td:first-child { color: #fbbf24; box-shadow: inset 3px 0 0 #fbbf24; text-indent: 9px; }
 .chart-key .pace { margin-left: auto; padding: 2px 9px; border-radius: 999px; color: var(--green); background: rgba(61,255,139,.13); }
 .chart-key .pace.behind { color: #fbbf24; background: rgba(251,191,36,.13); }
 

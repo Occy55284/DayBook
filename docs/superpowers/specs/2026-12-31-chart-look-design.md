@@ -15,4 +15,6 @@ Design
 - Privacy mode must hide the new money labels too.
 - Keep animations and reduced-motion support.
 
-Not changing: data, sums, other pages' charts (Stats and Copy report keep their current bar look).
+Added later at the owner's request: the Insights weekday chart and its table use the same look (no average line there).
+
+Not changing: data, sums, the Copy report chart.

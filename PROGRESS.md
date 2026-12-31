@@ -6,7 +6,7 @@ Newest entry first.
 
 - Daily profit & loss: money gridlines, faint track behind each bar, glow, gold best bar, dotted average line and a key.
 - Running total: money gridlines, thicker blue-to-green line (red when down), key and an over / ahead / behind badge.
-- Privacy mode hides the new amounts. Stats and Copy report charts are unchanged.
+- Privacy mode hides the new amounts. The Insights weekday chart has the same look, with the best weekday gold in the chart and table. Copy report is unchanged.
 
 ## 2026-12-31 — Two small display fixes
 **Done**

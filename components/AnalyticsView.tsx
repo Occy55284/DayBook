@@ -57,7 +57,7 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
   highlight?: number;
   label?: string;
   fancy?: boolean; // the Analytics look: gridlines, glow, gold best bar and an average line
-  unit?: "day" | "month"; // what one bar stands for, for the key underneath
+  unit?: "day" | "month" | "weekday"; // what one bar stands for, for the key underneath
 }) {
   const { money, moneyCompact } = useFmt();
   const values = bars.map((b) => b.value ?? 0);
@@ -72,13 +72,18 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
   const height = fancy ? TALL.h : H;
   const left = fancy ? TALL.left : PAD.left;
   const startY = fancy ? TALL.top : padTop;
-  const tallH = TALL.h - TALL.top - TALL.bottom;
+  // Room under a losing bar for its number, when numbers are written on.
+  const tallH = TALL.h - TALL.top - TALL.bottom - (showValues && bottom < 0 ? 14 : 0);
   const y = fancy
     ? (v: number) => startY + ((ticks[ticks.length - 1] - v) / (ticks[ticks.length - 1] - ticks[0])) * tallH
     : (v: number) => padTop + ((top - v) / span) * plotH;
-  const best = fancy && top > 0 ? values.indexOf(top) : -1;
+  // The gold bar: the one asked for, otherwise the biggest. Never a losing one.
+  const pick = highlight ?? values.indexOf(top);
+  const best = fancy && (values[pick] ?? 0) > 0 ? pick : -1;
   const logged = bars.flatMap((b) => (b.value === null ? [] : [b.value]));
   const average = logged.length ? logged.reduce((sum, v) => sum + v, 0) / logged.length : 0;
+  // No average line when the numbers are written on (those bars are already averages or percentages).
+  const showAverage = fancy && !showValues && logged.length > 1;
   const slot = (W - left - PAD.right) / bars.length;
   const barW = Math.min(slot * 0.7, 28);
   const labelEvery = Math.ceil(bars.length / 8);
@@ -124,8 +129,8 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
                 className={`chart-bar ${b.value >= 0 ? "bar-up" : "bar-down"}${i === best ? " bar-best" : ""}`}
                 style={{ animationDelay: `${Math.min(i * 30, 600)}ms` }}
                 fill={i === best ? "url(#bar-gold)" : b.value >= 0 ? "url(#bar-green)" : "url(#bar-red)"}
-                stroke={highlight === i ? "var(--accent)" : "none"}
-                strokeWidth={highlight === i ? 2.5 : 0}
+                stroke={!fancy && highlight === i ? "var(--accent)" : "none"}
+                strokeWidth={!fancy && highlight === i ? 2.5 : 0}
               />
             )}
             {fits && b.value !== null && (
@@ -135,9 +140,9 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
                 textAnchor="middle"
                 fontSize="10"
                 fontWeight={highlight === i ? 700 : 500}
-                fill="var(--text)"
+                fill={i === best ? "#fbbf24" : "var(--text)"}
               >
-                {valueText}
+                {i === best ? `★ ${valueText}` : valueText}
               </text>
             )}
             {i % labelEvery === 0 && (
@@ -146,12 +151,12 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
           </g>
         );
       })}
-      {fancy && logged.length > 1 && (
+      {showAverage && (
         <line x1={left} x2={W - PAD.right} y1={y(average)} y2={y(average)} stroke="#7cc4ff" strokeDasharray="3 3" />
       )}
-      {best >= 0 && (
-        <text x={Math.min(Math.max(left + slot * best + slot / 2, left + 24), W - 26)} y={y(top) - 6} textAnchor="middle" fontSize="10" fontWeight="700" fill="#fbbf24">
-          {`★ ${moneyCompact(Math.round(top))}`}
+      {best >= 0 && !showValues && (
+        <text x={Math.min(Math.max(left + slot * best + slot / 2, left + 24), W - 26)} y={y(values[best]) - 6} textAnchor="middle" fontSize="10" fontWeight="700" fill="#fbbf24">
+          {`★ ${moneyCompact(Math.round(values[best]))}`}
         </text>
       )}
     </svg>
@@ -161,7 +166,7 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
     <>
       {chart}
       <div className="chart-key">
-        {logged.length > 1 && <span className="key-avg">{`┄ average ${unit} ${money(average)}`}</span>}
+        {showAverage && <span className="key-avg">{`┄ average ${unit} ${money(average)}`}</span>}
         {best >= 0 && <span className="key-gold">{`★ best ${unit}`}</span>}
       </div>
     </>
