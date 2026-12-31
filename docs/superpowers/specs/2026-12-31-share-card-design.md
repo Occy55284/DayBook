@@ -25,7 +25,7 @@ Monday to Friday calendar) and the web address.
 red days and win rate under it. No sales message.
 
 **Invite card (owner only):** "Every trading day, written down." and "Your calendar, your totals,
-your patterns.", placed to leave no large gap; the panel slightly tilted with green days, red days
+your patterns.", placed to leave no large gap; the panel (straight; the owner did not like the first, tilted version) with green days, red days
 and win rate; a "Message me for an invite" button shape.
 
 ## Decisions

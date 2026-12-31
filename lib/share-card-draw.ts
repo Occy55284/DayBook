@@ -158,17 +158,12 @@ export function drawShareCard(ctx: Ctx, m: ShareCardModel, opts: Options) {
     write(ctx, "Your calendar, your totals, your patterns.", W / 2, 144, { size: 11.5, colour: MUTED, weight: 500 });
 
     const ph = week ? 150 : 172, py = 166 + (188 - ph) / 2;
-    ctx.save();
-    ctx.translate(W / 2, py + ph / 2);
-    ctx.rotate((-2 * Math.PI) / 180);
-    ctx.translate(-W / 2, -(py + ph / 2));
     glass(ctx, 22, py, W - 44, ph);
     picture(36, py + 14, W - 72, ph - 54);
     const line = py + ph - 16;
     write(ctx, `${m.winDays} green`, 36, line, { size: 12, colour: theme.win, weight: 700, align: "left", maxWidth: 90 });
     write(ctx, `${m.lossDays} red`, W / 2, line, { size: 12, colour: RED, weight: 700, maxWidth: 80 });
     write(ctx, `${rate} win rate`, W - 36, line, { size: 12, colour: "#fff", weight: 700, align: "right", maxWidth: 110 });
-    ctx.restore();
 
     if (total) write(ctx, total, W / 2, 370, { size: 13, colour: TEXT, weight: 700 });
     ctx.save();
