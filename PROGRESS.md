@@ -2,6 +2,12 @@
 
 Newest entry first.
 
+## 2026-12-31 — Bolder Analytics charts
+
+- Daily profit & loss: money gridlines, faint track behind each bar, glow, gold best bar, dotted average line and a key.
+- Running total: money gridlines, thicker blue-to-green line (red when down), key and an over / ahead / behind badge.
+- Privacy mode hides the new amounts. The Insights weekday chart has the same look, with the best weekday gold in the chart and table. Copy report is unchanged.
+
 ## 2026-12-31 — Two small display fixes
 **Done**
 - A minus sign can no longer end up on a different line from its amount (an invisible word joiner, added in `lib/privacy.ts`).

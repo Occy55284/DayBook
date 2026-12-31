@@ -71,7 +71,7 @@ export default function StatsView() {
 
       {show("stats-weekday-chart") && <div className="card" style={{ marginBottom: 12 }}>
         <div className="label">Average profit by weekday</div>
-        <BarChart bars={bars} showValues format={money} highlight={bestIndex} label="Average profit by weekday" />
+        <BarChart bars={bars} showValues format={money} highlight={bestIndex} label="Average profit by weekday" fancy unit="weekday" />
       </div>}
 
       {show("stats-weekday-table") && <div className="card" style={{ marginBottom: 12, overflowX: "auto" }}>
@@ -88,7 +88,7 @@ export default function StatsView() {
           </thead>
           <tbody>
             {stats.map((s) => (
-              <tr key={s.name} style={{ textAlign: "right", borderTop: "1px solid var(--line)" }}>
+              <tr key={s.name} className={s.name === best.name ? "wd-best" : undefined} style={{ textAlign: "right", borderTop: "1px solid var(--line)" }}>
                 <td style={{ textAlign: "left", padding: "8px 0", fontWeight: s.name === best.name ? 700 : 400 }}>
                   {s.short}{s.name === best.name ? " ★" : ""}
                 </td>

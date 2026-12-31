@@ -354,6 +354,19 @@ select.settings-input option { background: var(--card); }
 @keyframes bar-grow { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .chart-bar { animation: none; } }
 
+/* The bolder Analytics charts: stronger glow, gold best bar, and a key underneath. */
+.chart-fancy .chart-bar { filter: drop-shadow(0 0 5px rgba(61,255,139,.55)); }
+.chart-fancy .bar-down { filter: drop-shadow(0 0 5px rgba(255,77,109,.55)); }
+.chart-fancy .bar-best { filter: drop-shadow(0 0 7px rgba(251,191,36,.75)); }
+.chart-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-top: 8px; font-size: 11px; }
+.key-avg { color: #7cc4ff; }
+.key-gold { color: #fbbf24; }
+/* The best weekday's row in the table matches the gold bar above it. */
+.wd-best { background: linear-gradient(90deg, rgba(251,191,36,.18), rgba(251,191,36,.04)); }
+.wd-best td:first-child { color: #fbbf24; box-shadow: inset 3px 0 0 #fbbf24; text-indent: 9px; }
+.chart-key .pace { margin-left: auto; padding: 2px 9px; border-radius: 999px; color: var(--green); background: rgba(61,255,139,.13); }
+.chart-key .pace.behind { color: #fbbf24; background: rgba(251,191,36,.13); }
+
 /* ---------- Withdraw button: outlined, so it is clearly different from "Add capital" ---------- */
 .cap-withdraw, .cap-withdraw:hover { background: transparent; color: var(--red); border: 1px solid var(--red); box-shadow: none; }
 

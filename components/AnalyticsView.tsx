@@ -8,13 +8,14 @@ import { realDays } from "@/lib/finance";
 import { pacePoints } from "@/lib/target";
 import { HIDEABLE_CARDS } from "@/lib/cards";
 import { smoothPath } from "@/lib/curve";
+import { niceTicks, paceMessage } from "@/lib/chartScale";
 import PageTabs from "./PageTabs";
 import { SHOW_MONEY } from "./AccountView";
 import CustomiseCards, { useCardChoices } from "./CustomiseCards";
 import { useData } from "./DataProvider";
 import { LoadError, Skeleton } from "./LoadState";
 import Money from "./Money";
-import { useFmt } from "./Privacy";
+import { useFmt, usePrivacy } from "./Privacy";
 import CapitalCard from "./CapitalCard";
 import LotCard from "./LotCard";
 import TargetCard from "./TargetCard";
@@ -26,18 +27,39 @@ const shortDate = (key: string) => formatDate(fromKey(key));
 const W = 340;
 const H = 170;
 const PAD = { top: 12, right: 8, bottom: 24, left: 8 };
-const PLOT_H = H - PAD.top - PAD.bottom;
+
+// The bolder look on Analytics: a bit taller, with room on the left for the gridline amounts.
+const TALL = { h: 190, top: 20, bottom: 24, left: 40, right: 8 };
+
+// Faint lines across a chart with their amounts on the left. Amounts are left off in privacy mode.
+function Grid({ ticks, y }: { ticks: number[]; y: (v: number) => number }) {
+  const { moneyCompact } = useFmt();
+  const { hidden } = usePrivacy();
+  return (
+    <g>
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={TALL.left} x2={W - TALL.right} y1={y(t)} y2={y(t)} stroke="#fff" strokeOpacity={t === 0 ? 0.25 : 0.08} />
+          {!hidden && <text x={TALL.left - 5} y={y(t) + 3} textAnchor="end" fontSize="9" fill="var(--muted)">{t < 0 ? `-${moneyCompact(-t)}` : moneyCompact(t)}</text>}
+        </g>
+      ))}
+    </g>
+  );
+}
 
 // Chart 1: one bar per day (or per month in Year / All). Green = profit, red = loss.
 // Optional extras (used on the Stats page): `showValues` writes each bar's number above it (below it for a loss),
 // skipping any label that would not fit; `highlight` outlines one bar (the index of the best one).
-export function BarChart({ bars, showValues = false, format, highlight, label = "Profit and loss per day" }: {
+export function BarChart({ bars, showValues = false, format, highlight, label = "Profit and loss per day", fancy = false, unit = "day" }: {
   bars: Bar[];
   showValues?: boolean;
   format?: (n: number) => string;
   highlight?: number;
   label?: string;
+  fancy?: boolean; // the Analytics look: gridlines, glow, gold best bar and an average line
+  unit?: "day" | "month" | "weekday"; // what one bar stands for, for the key underneath
 }) {
+  const { money, moneyCompact } = useFmt();
   const values = bars.map((b) => b.value ?? 0);
   const top = Math.max(0, ...values);
   const bottom = Math.min(0, ...values);
@@ -46,14 +68,29 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
   const padTop = showValues ? 24 : PAD.top;
   const padBottom = PAD.bottom + (showValues && bottom < 0 ? 14 : 0);
   const plotH = H - padTop - padBottom;
-  const y = (v: number) => padTop + ((top - v) / span) * plotH;
-  const slot = (W - PAD.left - PAD.right) / bars.length;
+  const ticks = niceTicks(bottom, top);
+  const height = fancy ? TALL.h : H;
+  const left = fancy ? TALL.left : PAD.left;
+  const startY = fancy ? TALL.top : padTop;
+  // Room under a losing bar for its number, when numbers are written on.
+  const tallH = TALL.h - TALL.top - TALL.bottom - (showValues && bottom < 0 ? 14 : 0);
+  const y = fancy
+    ? (v: number) => startY + ((ticks[ticks.length - 1] - v) / (ticks[ticks.length - 1] - ticks[0])) * tallH
+    : (v: number) => padTop + ((top - v) / span) * plotH;
+  // The gold bar: the one asked for, otherwise the biggest. Never a losing one.
+  const pick = highlight ?? values.indexOf(top);
+  const best = fancy && (values[pick] ?? 0) > 0 ? pick : -1;
+  const logged = bars.flatMap((b) => (b.value === null ? [] : [b.value]));
+  const average = logged.length ? logged.reduce((sum, v) => sum + v, 0) / logged.length : 0;
+  // No average line when the numbers are written on (those bars are already averages or percentages).
+  const showAverage = fancy && !showValues && logged.length > 1;
+  const slot = (W - left - PAD.right) / bars.length;
   const barW = Math.min(slot * 0.7, 28);
   const labelEvery = Math.ceil(bars.length / 8);
   const text = (n: number) => (format ? format(n) : String(Math.round(n * 100) / 100));
 
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="chart">
+  const chart = (
+    <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={label} className={fancy ? "chart chart-fancy" : "chart"}>
       <defs>
         <linearGradient id="bar-green" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#7dffb0" />
@@ -63,10 +100,21 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
           <stop offset="0%" stopColor="#ff4d6d" />
           <stop offset="100%" stopColor="#b3203d" />
         </linearGradient>
+        <linearGradient id="bar-gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffd966" />
+          <stop offset="100%" stopColor="#e8970c" />
+        </linearGradient>
       </defs>
-      <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="#2f4670" strokeWidth="1" />
+      {fancy
+        ? <Grid ticks={ticks} y={y} />
+        : <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="#2f4670" strokeWidth="1" />}
+      {/* A faint track behind each bar. Drawn as a line so it is never mistaken for a day's bar. */}
+      {fancy && bars.map((_, i) => (
+        <line key={i} x1={left + slot * i + slot / 2} x2={left + slot * i + slot / 2} y1={startY + barW / 2} y2={startY + tallH - barW / 2}
+          stroke="#fff" strokeOpacity="0.05" strokeWidth={barW} strokeLinecap="round" />
+      ))}
       {bars.map((b, i) => {
-        const cx = PAD.left + slot * i + slot / 2;
+        const cx = left + slot * i + slot / 2;
         const valueText = showValues && b.value !== null ? text(b.value) : null;
         const fits = valueText !== null && valueText.length * 6 <= slot; // about 6px a character at this size
         return (
@@ -77,12 +125,12 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
                 y={Math.min(y(b.value), y(0))}
                 width={barW}
                 height={Math.max(Math.abs(y(b.value) - y(0)), 2)}
-                rx="4"
-                className={`chart-bar ${b.value >= 0 ? "bar-up" : "bar-down"}`}
+                rx={fancy ? Math.min(barW / 2, 8) : 4}
+                className={`chart-bar ${b.value >= 0 ? "bar-up" : "bar-down"}${i === best ? " bar-best" : ""}`}
                 style={{ animationDelay: `${Math.min(i * 30, 600)}ms` }}
-                fill={b.value >= 0 ? "url(#bar-green)" : "url(#bar-red)"}
-                stroke={highlight === i ? "var(--accent)" : "none"}
-                strokeWidth={highlight === i ? 2.5 : 0}
+                fill={i === best ? "url(#bar-gold)" : b.value >= 0 ? "url(#bar-green)" : "url(#bar-red)"}
+                stroke={!fancy && highlight === i ? "var(--accent)" : "none"}
+                strokeWidth={!fancy && highlight === i ? 2.5 : 0}
               />
             )}
             {fits && b.value !== null && (
@@ -92,18 +140,36 @@ export function BarChart({ bars, showValues = false, format, highlight, label = 
                 textAnchor="middle"
                 fontSize="10"
                 fontWeight={highlight === i ? 700 : 500}
-                fill="var(--text)"
+                fill={i === best ? "#fbbf24" : "var(--text)"}
               >
-                {valueText}
+                {i === best ? `★ ${valueText}` : valueText}
               </text>
             )}
             {i % labelEvery === 0 && (
-              <text x={cx} y={H - 6} textAnchor="middle" fontSize="11" fill="var(--muted)">{b.label}</text>
+              <text x={cx} y={height - 6} textAnchor="middle" fontSize="11" fill="var(--muted)">{b.label}</text>
             )}
           </g>
         );
       })}
+      {showAverage && (
+        <line x1={left} x2={W - PAD.right} y1={y(average)} y2={y(average)} stroke="#7cc4ff" strokeDasharray="3 3" />
+      )}
+      {best >= 0 && !showValues && (
+        <text x={Math.min(Math.max(left + slot * best + slot / 2, left + 24), W - 26)} y={y(values[best]) - 6} textAnchor="middle" fontSize="10" fontWeight="700" fill="#fbbf24">
+          {`★ ${moneyCompact(Math.round(values[best]))}`}
+        </text>
+      )}
     </svg>
+  );
+  if (!fancy) return chart;
+  return (
+    <>
+      {chart}
+      <div className="chart-key">
+        {showAverage && <span className="key-avg">{`┄ average ${unit} ${money(average)}`}</span>}
+        {best >= 0 && <span className="key-gold">{`★ best ${unit}`}</span>}
+      </div>
+    </>
   );
 }
 
@@ -117,36 +183,47 @@ function LiveDot({ cx, cy, colour }: { cx: number; cy: number; colour: string })
   );
 }
 
+// Colours shared by both running-total charts: a line that fades from blue to green (red if you are down).
+function LineDefs({ id, up }: { id: string; up: boolean }) {
+  const end = up ? "var(--green)" : "var(--red)";
+  return (
+    <defs>
+      <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor={end} stopOpacity="0.5" />
+        <stop offset="100%" stopColor={end} stopOpacity="0" />
+      </linearGradient>
+      <linearGradient id={`${id}-stroke`} gradientUnits="userSpaceOnUse" x1={TALL.left} x2={W} y1="0" y2="0">
+        <stop offset="0%" stopColor={up ? "var(--accent)" : end} />
+        <stop offset="100%" stopColor={end} />
+      </linearGradient>
+    </defs>
+  );
+}
+
 // Chart 2: running total. Goes up when you profit, down when you lose.
 function EquityChart({ points }: { points: { key: string; value: number }[] }) {
   if (points.length < 2) {
     return <p className="soon" style={{ margin: "24px 0" }}>Log at least 2 days to see your running total.</p>;
   }
   const values = points.map((p) => p.value);
-  const top = Math.max(0, ...values);
-  const bottom = Math.min(0, ...values);
-  const span = top - bottom || 1;
-  const x = (i: number) => PAD.left + (i / (points.length - 1)) * (W - PAD.left - PAD.right);
-  const y = (v: number) => PAD.top + ((top - v) / span) * PLOT_H;
+  const ticks = niceTicks(Math.min(...values), Math.max(...values));
+  const top = ticks[ticks.length - 1];
+  const x = (i: number) => TALL.left + (i / (points.length - 1)) * (W - TALL.left - TALL.right);
+  const y = (v: number) => TALL.top + ((top - v) / (top - ticks[0])) * (TALL.h - TALL.top - TALL.bottom);
   const line = smoothPath(points.map((p, i) => ({ x: x(i), y: y(p.value) })));
   const last = points[points.length - 1];
   const colour = last.value >= 0 ? "var(--green)" : "var(--red)";
   const area = `${line} L${x(points.length - 1).toFixed(1)},${y(0).toFixed(1)} L${x(0).toFixed(1)},${y(0).toFixed(1)} Z`;
 
   return (
-    <svg key={`${points.length}-${last.key}-${last.value}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Running total" className="chart">
-      <defs>
-        <linearGradient id="eqfade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={colour} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={colour} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="#2f4670" strokeWidth="1" />
-      <path className="eq-area" d={area} fill="url(#eqfade)" />
-      <path className="eq-line" pathLength={1} style={{ color: colour }} d={line} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+    <svg key={`${points.length}-${last.key}-${last.value}`} viewBox={`0 0 ${W} ${TALL.h}`} role="img" aria-label="Running total" className="chart">
+      <LineDefs id="eqfade" up={last.value >= 0} />
+      <Grid ticks={ticks} y={y} />
+      <path className="eq-area" d={area} fill="url(#eqfade-fill)" />
+      <path className="eq-line" pathLength={1} style={{ color: colour }} d={line} fill="none" stroke="url(#eqfade-stroke)" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
       <LiveDot cx={x(points.length - 1)} cy={y(last.value)} colour={colour} />
-      <text x={PAD.left} y={H - 6} fontSize="11" fill="var(--muted)">{shortDate(points[0].key)}</text>
-      <text x={W - PAD.right} y={H - 6} textAnchor="end" fontSize="11" fill="var(--muted)">{shortDate(last.key)}</text>
+      <text x={TALL.left} y={TALL.h - 6} fontSize="11" fill="var(--muted)">{shortDate(points[0].key)}</text>
+      <text x={W - TALL.right} y={TALL.h - 6} textAnchor="end" fontSize="11" fill="var(--muted)">{shortDate(last.key)}</text>
     </svg>
   );
 }
@@ -156,41 +233,42 @@ function EquityChart({ points }: { points: { key: string; value: number }[] }) {
 export function TargetEquityChart({ points, target, year, month }: {
   points: { key: string; value: number }[]; target: number; year: number; month: number;
 }) {
-  const { moneyCompact } = useFmt();
+  const { money, moneyCompact } = useFmt();
   const pts = pacePoints(points, year, month);
-  const TOP = 24; // a little more room above, for the "Target" label
-  const plotH = H - TOP - PAD.bottom;
   const values = pts.map((p) => p.y);
-  const top = Math.max(0, target, ...values);
-  const bottom = Math.min(0, ...values);
-  const span = top - bottom || 1;
-  const x = (f: number) => PAD.left + f * (W - PAD.left - PAD.right);
-  const y = (v: number) => TOP + ((top - v) / span) * plotH;
+  const ticks = niceTicks(Math.min(...values), Math.max(target, ...values));
+  const top = ticks[ticks.length - 1];
+  const x = (f: number) => TALL.left + f * (W - TALL.left - TALL.right);
+  const y = (v: number) => TALL.top + ((top - v) / (top - ticks[0])) * (TALL.h - TALL.top - TALL.bottom);
   const last = pts[pts.length - 1];
   const colour = last.y >= 0 ? "var(--green)" : "var(--red)";
   const line = smoothPath(pts.map((p) => ({ x: x(p.x), y: y(p.y) })));
   const area = `${line} L${x(last.x).toFixed(1)},${y(0).toFixed(1)} L${x(0).toFixed(1)},${y(0).toFixed(1)} Z`;
   const first = new Date(year, month, 1);
   const end = new Date(year, month + 1, 0);
+  const monthOver = new Date() >= new Date(year, month + 1, 1);
+  const pace = paceMessage(last.y, target, monthOver ? 1 : last.x);
 
   return (
-    <svg key={`${pts.length}-${last.x}-${last.y}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Running total against the pace needed for your monthly target" className="chart">
-      <defs>
-        <linearGradient id="eqfade2" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={colour} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={colour} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <line x1={x(0)} x2={x(1)} y1={y(0)} y2={y(0)} stroke="#2f4670" strokeWidth="1" />
-      <path className="eq-area" d={area} fill="url(#eqfade2)" />
+    <>
+    <svg key={`${pts.length}-${last.x}-${last.y}`} viewBox={`0 0 ${W} ${TALL.h}`} role="img" aria-label="Running total against the pace needed for your monthly target" className="chart">
+      <LineDefs id="eqfade2" up={last.y >= 0} />
+      <Grid ticks={ticks} y={y} />
+      <path className="eq-area" d={area} fill="url(#eqfade2-fill)" />
       <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(target)} stroke="#fbbf24" strokeWidth="1.8" strokeDasharray="5 4" strokeOpacity="0.9" />
       <circle cx={x(1)} cy={y(target)} r="3.5" fill="#fbbf24" />
-      <text x={x(1)} y={y(target) - 8} textAnchor="end" fontSize="11" fontWeight="700" fill="#fbbf24">Target {moneyCompact(target)}</text>
-      <path className="eq-line" pathLength={1} style={{ color: colour }} d={line} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <path className="eq-line" pathLength={1} style={{ color: colour }} d={line} fill="none" stroke="url(#eqfade2-stroke)" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
       <LiveDot cx={x(last.x)} cy={y(last.y)} colour={colour} />
-      <text x={PAD.left} y={H - 6} fontSize="11" fill="var(--muted)">{formatDate(first)}</text>
-      <text x={W - PAD.right} y={H - 6} textAnchor="end" fontSize="11" fill="var(--muted)">{formatDate(end)}</text>
+      <text x={TALL.left} y={TALL.h - 6} fontSize="11" fill="var(--muted)">{formatDate(first)}</text>
+      <text x={W - TALL.right} y={TALL.h - 6} textAnchor="end" fontSize="11" fill="var(--muted)">{formatDate(end)}</text>
     </svg>
+    <div className="chart-key">
+      <span className="key-gold">{`┄ pace to ${moneyCompact(target)} target`}</span>
+      <b className={pace.kind === "behind" ? "pace behind" : "pace"}>
+        {`${pace.kind === "behind" ? "▼" : "▲"} ${money(pace.amount)} ${{ over: "over target", ahead: "ahead of pace", behind: "behind pace" }[pace.kind]}`}
+      </b>
+    </div>
+    </>
   );
 }
 
@@ -344,7 +422,7 @@ export default function AnalyticsView() {
                 </div>
               )}
             </div>
-            <BarChart bars={bars} />
+            <BarChart bars={bars} fancy unit={mode === "year" || mode === "all" ? "month" : "day"} />
           </div>}
 
           {show("running-total") && <div className="card chart-card">
